@@ -1,37 +1,539 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' https: data: blob:; connect-src 'self' https://api.github.com https://api.microlink.io; base-uri 'self'; form-action 'none'; object-src 'none'" />
-    <meta name="referrer" content="strict-origin-when-cross-origin" />
-    <meta name="theme-color" content="#f6f4f0" />
-    <meta name="robots" content="noindex" />
-    <title>Birthday Wishlist</title>
-    <meta name="description" content="A few gift ideas, in case you need them." />
-    <meta property="og:type" content="website" />
-    <meta property="og:title" content="Birthday Wishlist" />
-    <meta property="og:description" content="A few gift ideas, in case you need them." />
-    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css" />
-    <script type="module" src="app.js"></script>
-  </head>
-  <body>
-    <header class="masthead" id="masthead">
-      <div class="masthead__inner">
-        <h1 class="masthead__title">Birthday Wishlist</h1>
-      </div>
-    </header>
-    <main class="catalog" id="main" aria-live="polite">
-      <div class="grid" aria-hidden="true">
-        <div class="card card--skeleton"><div class="media skeleton"></div></div>
-        <div class="card card--skeleton"><div class="media skeleton"></div></div>
-        <div class="card card--skeleton"><div class="media skeleton"></div></div>
-        <div class="card card--skeleton"><div class="media skeleton"></div></div>
-      </div>
-    </main>
-    <footer class="site-footer" id="footer"></footer>
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <noscript><p class="noscript">This wishlist needs JavaScript.</p></noscript>
-  </body>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi próximo hogar · Ámsterdam · V15</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f0e8;color:#293d35;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1160px;margin:auto;padding:36px 24px 60px}
+.skip{position:absolute;left:-999px;top:0;background:#23483d;color:#fff;padding:8px 12px;border-radius:0 0 8px 0;z-index:10}
+.skip:focus{left:0}
+header.top{background:#23483d;color:#fff4e6;padding:38px;border-radius:26px}
+h1,h2,h3,p{margin:0 0 12px}
+h1{font:46px/1.1 Georgia,serif;letter-spacing:-1px}
+h2{font:30px Georgia,serif;margin:35px 0 18px}
+h3{font:26px/1.2 Georgia,serif;margin-top:6px}
+h4{margin:16px 0 6px;font-size:15px}
+.eyebrow{font-size:12px;letter-spacing:2px;text-transform:uppercase;font-weight:700}
+.muted{color:#5b6b63;font-size:13px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin:22px 0}
+.stat,.card,.panel{background:#fffdf9;border:1px solid #e3ded3;border-radius:19px;padding:20px}
+.stat strong{font:34px Georgia,serif;display:block}
+.stat span{font-size:13px}
+.stat small{display:block;color:#5b6b63;font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+/* Filtros */
+.filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) auto;gap:12px;align-items:end;margin:0 0 12px;border:1px solid #e3ded3;background:#fffdf9;border-radius:19px;padding:16px 18px}
+.filters legend{font-weight:700;padding:0 6px}
+.filters label{display:block}
+.filters select{margin:4px 0 0}
+#resultCount{margin:0 0 16px}
+/* Fotos sin recorte */
+.photo{margin:0;height:320px;background:#eee8df;position:relative;overflow:hidden;border-radius:14px;display:grid;place-items:center}
+.photo img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;display:block}
+.fallback{padding:25px;text-align:center;color:#4f6158;max-width:85%}
+.photo figcaption{position:absolute;bottom:0;left:0;right:0;background:rgba(255,253,249,.92);font-size:12px;padding:5px 10px;color:#4f6158}
+.photolinks{font-size:13px;margin:8px 0 0}
+.badges{margin:14px 0 6px;display:flex;flex-wrap:wrap;gap:6px}
+.badge{display:inline-block;background:#f5e5c4;color:#6b4a19;padding:5px 12px;border-radius:30px;font-size:12px;font-weight:700}
+.b-ok{background:#dcefe2;color:#1d5a35}.b-warn{background:#fbe9c6;color:#6b4a19}.b-bad{background:#f6d4d1;color:#8a2a22}.b-grey{background:#e8e6e1;color:#3f4a45}.b-prio{background:#e1e9f3;color:#24476e}
+.price{font:36px Georgia,serif;color:#23483d;line-height:1.1}
+.price small{font:15px system-ui,sans-serif}
+.features{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.features div{background:#f5f2eb;padding:10px 11px;border-radius:10px}
+.features dt{font-size:12px;color:#5b6b63}
+.features dd{margin:0;font-weight:700;font-size:15px}
+.features .wide{grid-column:1/-1}
+ul{margin:4px 0 10px;padding-left:20px}
+.alert{border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px}
+.alert h4{margin:0 0 4px}
+.alert ul{margin:0}
+.a-disc{background:#fff3d6;border-left:5px solid #c98a12}
+.a-miss{background:#eef2f7;border-left:5px solid #5a7898}
+.a-risk{background:#fbe1de;border-left:5px solid #b3261e}
+.a-brp{background:#b3261e;color:#fff;font-weight:600}
+.a-brp h4{color:#fff}
+a{color:#1f5a49;text-underline-offset:3px}
+.btn{display:inline-block;background:#23483d;color:#fff;padding:10px 15px;border-radius:10px;text-decoration:none;margin:8px 8px 8px 0;border:0}
+hr{border:0;border-top:1px solid #e3ded3;margin:20px 0}
+label{font-size:13px;font-weight:700}
+textarea,select,input[type=text]{width:100%;font:inherit;border:1px solid #c9cec4;border-radius:9px;padding:9px 10px;background:#fff;margin:6px 0 12px;color:#293d35}
+button{font:inherit;cursor:pointer;border:1px solid #23483d;border-radius:9px;padding:8px 12px;background:#fff;color:#23483d}
+button:hover{background:#eef3ef}
+:focus-visible{outline:3px solid #c98a12;outline-offset:2px}
+.history{list-style:none;padding:0;margin:6px 0 12px;font-size:14px}
+.history li{padding:6px 0;border-bottom:1px dashed #e3ded3}
+.history time{font-weight:700;margin-right:6px}
+.history .local{color:#5b6b63;font-size:12px}
+.row{display:flex;gap:8px;align-items:flex-start}
+.row input{margin-top:0}
+.row button{white-space:nowrap}
+.fileinput{max-width:100%;margin:6px 0 10px}
+#saveMsg{min-height:1.2em}
+footer{margin-top:24px;color:#5b6b63;font-size:13px}
+/* Tarjeta sin BRP: toda en rojo claro, borde rojo y texto legible */
+.card.no-brp{background:#fde8e8;border:2px solid #b3261e;color:#3d1414}
+.card.no-brp .features div,.card.no-brp .photo{background:#f8d3d1}
+.card.no-brp .muted,.card.no-brp .features dt{color:#6e2a24}
+.card.no-brp .price,.card.no-brp h3{color:#7c1f18}
+.card.no-brp a:not(.btn){color:#7c1f18}
+.card.no-brp .btn{background:#8f2a22}
+.card.no-brp hr{border-color:#e0a7a2}
+.card.no-brp select,.card.no-brp textarea,.card.no-brp input[type=text]{border-color:#d4928c;background:#fff7f6}
+.card.no-brp .history li{border-color:#e0a7a2}
+.card.no-brp .alert.a-disc,.card.no-brp .alert.a-miss{background:#fff7f6}
+@media(max-width:900px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.cards{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:36px}main{padding:18px 12px}header.top{padding:25px}.photo{height:260px}.features{grid-template-columns:1fr}}
+@media print{body{background:#fff}header.top{color:#23483d;background:#fff;border:1px solid #ddd}.cards{display:block}.card{break-inside:avoid;margin:16px 0}button,.filters,.controls,.fileinput{display:none}}
+</style>
+</head>
+<body>
+<a class="skip" href="#cards">Saltar a las ofertas</a>
+<main>
+<header class="top">
+  <div class="eyebrow">Ámsterdam · Llegada 03/01/2027</div>
+  <h1>Amsterdam</h1>
+  <p>Seguimiento de vivienda · Contactos y ofertas en el radar</p>
+  <div style="font-size:13px;opacity:.85">Datos de la revisión del 02/12/2026 · Versión HTML 15 · Seguimiento_vivienda_Amsterdam_V15</div>
+</header>
+
+<section class="stats" aria-label="Contadores" aria-live="polite">
+  <div class="stat"><strong id="cTotal">0</strong><span>Ofertas registradas</span></div>
+  <div class="stat"><strong id="cContacts">0</strong><span>Contactos realizados</span><small>Histórico</small></div>
+  <div class="stat"><strong id="cResponses">0</strong><span>Respuestas recibidas</span><small>Histórico</small></div>
+  <div class="stat"><strong id="cVisits">0</strong><span>Visitas</span><small>Programadas o realizadas</small></div>
+</section>
+
+<h2 id="h-list">Mis candidaturas y radar</h2>
+
+<fieldset class="filters">
+  <legend>Filtrar y ordenar</legend>
+  <label for="fStatus">Estado<select id="fStatus"></select></label>
+  <label for="fBrp">Empadronamiento (BRP)<select id="fBrp"></select></label>
+  <label for="fPrice">Coste total mensual<select id="fPrice">
+    <option value="">Todos</option>
+    <option value="ideal">Hasta 1.200 € (ideal)</option>
+    <option value="max">1.201–1.300 € (máximo)</option>
+    <option value="over">Más de 1.300 €</option>
+    <option value="unknown">Coste total sin confirmar</option>
+  </select></label>
+  <label for="fArea">Zona<select id="fArea"></select></label>
+  <label for="fSort">Ordenar por<select id="fSort">
+    <option value="priority">Prioridad (mayor primero)</option>
+    <option value="priceAsc">Precio (menor primero)</option>
+    <option value="priceDesc">Precio (mayor primero)</option>
+    <option value="dateDesc">Última actividad (reciente primero)</option>
+    <option value="dateAsc">Última actividad (antigua primero)</option>
+  </select></label>
+  <button type="button" id="fReset">Quitar filtros</button>
+</fieldset>
+<p id="resultCount" class="muted" aria-live="polite"></p>
+
+<div class="cards" id="cards" aria-labelledby="h-list"></div>
+
+<h2>Registro y próximas acciones</h2>
+<div class="panel">
+  <p><b>Objetivo:</b> habitación, estudio o apartamento de larga duración con BRP, espacio privado suficiente y pocos compañeros. Llegada a Países Bajos: 03/01/2027. Fecha de inicio de alquiler a negociar según cada anuncio.</p>
+  <p>Presupuesto ideal: hasta 1.200 €/mes; máximo: 1.300 €/mes, siempre con suministros incluidos. Las ofertas por encima del máximo se señalan como alternativas excepcionales. Se compara coste total, fianza y desembolso inicial.</p>
+  <p><b>BRP:</b> «Según anuncio» indica lo que publica el anunciante; «Confirmación» indica lo que el casero ha confirmado por escrito. Solo lo segundo garantiza la inscripción.</p>
+  <p>Se incluyen ofertas contactadas y las que mantienes en el radar. Ninguna oferta se descarta sin tu aprobación. La disponibilidad actual no está confirmada.</p>
+  <p class="muted">Estados, prioridades, notas, entradas de historial y fotos se guardan en este navegador si permite almacenamiento local. Los contadores son históricos: cambiar un estado no borra contactos ni respuestas ya registrados. Para conservar una copia portable con todos los cambios y fotos, exporta el HTML.</p>
+  <button type="button" id="btnExport">Exportar HTML actualizado</button>
+  <button type="button" onclick="window.print()">Imprimir / PDF</button>
+  <p id="saveMsg" class="muted" role="status" aria-live="polite"></p>
+</div>
+<p class="muted">Las fotografías se muestran completas, sin recorte. Si Kamernet bloquea la carga, abre el anuncio original o añade una foto descargada del anuncio.</p>
+<footer>Registro personal de búsqueda · Datos pendientes señalados expresamente · Imágenes de los anuncios, no recreaciones.</footer>
+</main>
+
+<script type="application/json" id="embedded-state">{}</script>
+<script>
+"use strict";
+/* ===== Datos base (fuente: V14 + instrucciones). No modificar sin nueva información. ===== */
+const STATUSES=["En el radar","Sin contactar","Contactado","Esperando respuesta","Respuesta recibida","Visita programada","Visita realizada","En negociación","Contrato recibido","Contrato firmado","Descartado","Ya no disponible"];
+const BRP={confirmado:"Confirmado por el casero",anuncio:"Permitido según anuncio",pendiente:"Pendiente de confirmación",no:"No permitido",desconocido:"Desconocido"};
+const PRIO={alta:{l:"Alta",v:4},"media-alta":{l:"Media-alta",v:3},media:{l:"Media",v:2},baja:{l:"Baja",v:1},temporal:{l:"Solo alojamiento temporal",v:0}};
+const KP="https://kamernet.nl/_next/image?q=75&url=https%3A%2F%2Fresources.kamernet.nl%2Fimage%2F";
+const ADD={date:"02/12/2026",type:"alta",text:"Añadida al seguimiento."};
+const SENT={date:"02/12/2026",type:"contacto",text:"Mensaje enviado por Kamernet."};
+const RADAR={date:"02/12/2026",type:"radar",text:"Guardada en el radar, sin mensaje enviado."};
+
+const LISTINGS=[
+{id:"kamernet-2422464",legacy:0,platform:"Kamernet",lid:"2422464",url:"https://kamernet.nl/en/for-rent/room-amsterdam/nieuwezijds-voorburgwal/room-2422464",
+ title:"Nieuwezijds Voorburgwal",advertiser:"Patrick",area:"Ámsterdam Centrum",zone:"Centrum",type:"Habitación",
+ photo:KP+"2e0e0ff1-2cbd-41d0-a60e-eb1b8334df53&w=3840",
+ total:null,totalText:"Sin confirmar",totalSub:"1.000 € de alquiler + suministros pendientes",rent:"1.000 €",utilities:"Pendientes; información contradictoria",
+ deposit:"900 €",initial:"1.900 € (alquiler + fianza; sin suministros)",priv:"16 m²",size:"Sin dato",mates:"2",baths:"Compartidos; nº de duchas y WC pendiente",
+ moveIn:"01/01/2027",until:"Indefinido según ficha (sin fecha de fin)",contract:"Indefinido según ficha; preferencia de 1 año.",
+ brpAd:"No indicado",brpConf:"Pendiente; preguntado en el mensaje del 02/12/2026",brp:"pendiente",
+ status:"Esperando respuesta",priority:"alta",prioNote:"Prioridad asignada en V15 (V14 no la indicaba).",
+ pros:["Buena ubicación céntrica","Entrada en enero","Dos compañeros"],
+ cons:["Sin salón separado; cocina-comedor"],
+ disc:["Ficha: sin amueblar; descripción: parcialmente amueblada.","Suministros: información contradictoria en el anuncio."],
+ risks:[],miss:["Confirmación de BRP","Coste de suministros y coste total","Mobiliario incluido","Número de duchas y WC","Superficie total del piso"],
+ history:[ADD,SENT],next:"Confirmar BRP, gastos, mobiliario, número de baños y contrato; proponer videovisita.",notes:""},
+
+{id:"kamernet-2422140",legacy:1,platform:"Kamernet",lid:"2422140",url:"https://kamernet.nl/en/for-rent/room-amsterdam/postjesweg/room-2422140",
+ title:"Postjesweg (Milagros)",advertiser:"Milagros",area:"Ámsterdam West",zone:"West",type:"Habitación",
+ photo:KP+"17b88a69-e326-467c-91cc-cfc77254f683&w=3840",
+ total:850,totalText:"850 €",totalSub:"Todos los gastos incluidos",rent:"850 € (gastos incluidos)",utilities:"Incluidos",
+ deposit:"850 €",initial:"1.700 € (primer mes + fianza)",priv:"21 m²",size:"Sin dato",mates:"1 (compañera)",baths:"Compartidos; nº de duchas y WC pendiente",
+ moveIn:"01/01/2027",until:"01/01/2028",contract:"01/01/2027 – 01/01/2028.",
+ brpAd:"No indicado",brpConf:"Pendiente; preguntado en el mensaje del 02/12/2026",brp:"pendiente",
+ status:"Esperando respuesta",priority:"media",prioNote:"Prioridad asignada en V15 (V14 no la indicaba); depende de si admiten hombres.",
+ pros:["Gastos incluidos","Habitación amplia","Una compañera","Amueblada, escritorio, ascensor y salón"],
+ cons:["Preferencia por inquilina mujer"],
+ disc:[],risks:[],miss:["Admisión de inquilinos hombres (consulta enviada)","Confirmación de BRP","Número de duchas y WC","Superficie total del piso"],
+ history:[ADD,SENT],next:"Esperar respuesta sobre admisión de hombres y BRP; confirmar número de baños y condiciones.",notes:""},
+
+{id:"kamernet-2419004",legacy:2,platform:"Kamernet",lid:"2419004",url:"https://kamernet.nl/en/for-rent/room-amsterdam/kleiburg/room-2419004",
+ title:"Kleiburg",advertiser:"Max",area:"Ámsterdam Zuidoost",zone:"Zuidoost",type:"Habitación",photo:null,
+ total:null,totalText:"Sin confirmar",totalSub:"1.010 € de alquiler + suministros e internet no incluidos",rent:"1.010 €",utilities:"No incluidos (importe sin dato); internet no incluido",
+ deposit:"1.600 €",initial:"2.610 € como mínimo (alquiler + fianza; sin suministros)",priv:"Sin confirmar",size:"120 m² anunciados (probablemente el piso)",mates:"2 (22 años; uno trabaja y otro estudia)",baths:"Compartidos; nº de duchas y WC pendiente",
+ moveIn:"Diciembre de 2026; enero pendiente",until:"Indefinido según ficha (sin fecha de fin)",contract:"Indefinido según ficha; el anunciante prefiere 6 meses.",
+ brpAd:"No indicado",brpConf:"No preguntado",brp:"desconocido",
+ status:"En el radar",priority:"baja",prioNote:"",
+ pros:["Amueblada","Salón y cocina compartidos","Dos compañeros"],
+ cons:["Lejos para tus preferencias","Fianza elevada","Perfil solicitado: estudiante o estudiante que trabaja","Gastos adicionales"],
+ disc:["Superficie de 120 m² anunciada, probablemente del piso y no de la habitación.","Contrato indefinido según ficha, pero el anunciante prefiere 6 meses."],
+ risks:[],miss:["Superficie privada","Coste de suministros e internet","BRP","Entrada en enero","Número de duchas y WC"],
+ history:[ADD,RADAR],next:"Prioridad baja por distancia. No contactar de momento.",notes:""},
+
+{id:"kamernet-2421200",legacy:3,platform:"Kamernet",lid:"2421200",url:"https://kamernet.nl/en/for-rent/room-amsterdam/stadionweg/room-2421200",
+ title:"Stadionweg",advertiser:"Ben",area:"Ámsterdam Oud-Zuid",zone:"Zuid",type:"Habitación",photo:null,
+ total:1200,totalText:"1.200 €",totalSub:"Todos los gastos incluidos",rent:"1.200 € (gastos incluidos)",utilities:"Incluidos",
+ deposit:"2.400 €",initial:"3.600 € (primer mes + fianza) · coste anual 14.400 €",priv:"14 m²",size:"60 m² (piso)",mates:"2 mujeres",baths:"Compartidos; nº de duchas y WC pendiente",
+ moveIn:"01/12/2026; enero pendiente",until:"Indefinido según ficha (sin fecha de fin)",contract:"Indefinido según ficha; preferencia de un año.",
+ brpAd:"No indicado",brpConf:"No preguntado",brp:"desconocido",
+ status:"En el radar",priority:"media-alta",prioNote:"",
+ pros:["Gastos incluidos","Balcón privado","Escritorio","Cama y colchón nuevos","Amueblada","Lavadora y secadora","Admite trabajadores; inglés"],
+ cons:["Sin salón compartido","Fianza de dos meses","Edad solicitada: 19–30 años"],
+ disc:[],risks:[],miss:["BRP","Entrada el 01/01/2027 o más tarde (disponible desde 01/12/2026)","Duración real del contrato","Número de duchas y WC"],
+ history:[ADD,RADAR],next:"Confirmar BRP, entrada en enero, contrato y número de duchas/WC.",notes:""},
+
+{id:"kamernet-2422875",legacy:4,platform:"Kamernet",lid:"2422875",url:"https://kamernet.nl/en/for-rent/apartment-aalsmeer/twijnderlaan/apartment-2422875",
+ title:"Twijnderlaan",advertiser:"Farid",area:"Aalsmeer (fuera de Ámsterdam)",zone:"Aalsmeer",type:"Apartamento",photo:null,
+ total:null,totalText:"Sin confirmar",totalSub:"750 € anunciados; gastos contradictorios",rent:"750 €",utilities:"Contradictorios en el anuncio",
+ deposit:"Pendiente",initial:"Sin calcular (fianza pendiente)",priv:"53 m² (apartamento completo)",size:"53 m²",mates:"Ninguno, según anuncio",baths:"Privados",
+ moveIn:"06/12/2026; enero pendiente",until:"Sin confirmar (ficha: indefinido; también indica 6 meses)",contract:"Indefinido según ficha; el anuncio también indica 6 meses.",
+ brpAd:"No indicado",brpConf:"No preguntado",brp:"desconocido",
+ status:"En el radar",priority:"alta",prioNote:"Prioridad alta con cautela (V14).",
+ pros:["Apartamento amueblado","Cocina y baño privados"],
+ cons:["Fuera de Ámsterdam"],
+ disc:["Gastos: información contradictoria.","Contrato: indefinido según ficha y 6 meses según el anuncio."],
+ risks:["Precio inusualmente bajo para un apartamento amueblado de 53 m²: verificar legitimidad del anunciante antes de cualquier pago."],
+ miss:["Fianza","Coste total mensual","BRP","Entrada en enero","Duración real del contrato"],
+ history:[ADD,RADAR],next:"Confirmar precio total, BRP, entrada en enero y fianza. No pagar nada sin verificar.",notes:""},
+
+{id:"huismaatje-efaa1cf4",legacy:5,platform:"Huismaatje",lid:"efaa1cf4-3d30-46f9-b540-a6f292f7d180",url:"https://huismaatje.nl/listing/efaa1cf4-3d30-46f9-b540-a6f292f7d180",
+ title:"Huize Leuk",advertiser:"Frits",area:"Ámsterdam Oost / West (preferencia; sin vivienda concreta)",zone:"Oost / West",type:"Búsqueda conjunta de vivienda",photo:null,
+ total:990,totalEstimate:true,totalText:"990 € (estimado)",totalSub:"900 € + 90 € estimados; presupuesto hasta 1.100 €/persona",rent:"900 € (estimado)",utilities:"90 € (estimados)",
+ deposit:"Pendiente",initial:"Sin calcular",priv:"≈20 m² (orientativo)",size:"Sin dato",mates:"1 previsto",baths:"Sin determinar",
+ moveIn:"Flexible",until:"Desconocido (aún no hay vivienda)",contract:"Búsqueda conjunta; aún no hay vivienda concreta.",
+ brpAd:"No aplica todavía",brpConf:"No preguntado",brp:"desconocido",
+ status:"En el radar",priority:"baja",prioNote:"",
+ pros:["Presupuesto favorable","Preferencia por Ámsterdam Oost/West"],
+ cons:["Edad solicitada: 30+","Sin alojamiento garantizado para enero"],
+ disc:[],risks:["Todavía no existe una vivienda concreta: no cubre tu llegada del 03/01/2027 por sí sola."],
+ miss:["Vivienda concreta","Fianza","BRP","Contrato y fechas","Baños"],
+ history:[ADD,RADAR],next:"Prioridad baja; alternativa secundaria.",notes:""},
+
+{id:"kamernet-2422248",legacy:6,platform:"Kamernet",lid:"2422248",url:"https://kamernet.nl/en/for-rent/room-amsterdam/zuidplein/room-2422248",
+ title:"Zuidplein",advertiser:"Alex",area:"Ámsterdam Zuid / Zuidas",zone:"Zuid",type:"Habitación",photo:null,
+ total:1338,totalText:"1.338 €",totalSub:"Gastos incluidos; la descripción indica hasta 1.350 €",rent:"1.338–1.350 € (gastos incluidos)",utilities:"Incluidos",
+ deposit:"1.350–2.000 €",initial:"2.688–3.350 €",priv:"16 m²",size:"Sin dato",mates:"1 mujer anunciada",baths:"Compartidos; número pendiente",
+ moveIn:"01/01/2027",until:"30/04/2027 (ficha); la descripción indica tres meses",contract:"01/01/2027 – 30/04/2027; ampliación posible, no garantizada.",
+ brpAd:"Sí",brpConf:"Pendiente de confirmación por el casero",brp:"anuncio",
+ status:"Esperando respuesta",priority:"media",prioNote:"Prioridad asignada en V15 (V14 no la indicaba): supera el máximo y el contrato es corto.",
+ pros:["Amueblada","Excelente transporte","Limpieza quincenal incluida","Admite trabajadores"],
+ cons:["Supera el máximo de 1.300 € (38–50 €/mes)","Sin invitados nocturnos","Edad solicitada: 25–37 años","Contrato corto"],
+ disc:["Precio: 1.338 € en la ficha; hasta 1.350 € en la descripción.","Fianza: entre 1.350 € y 2.000 € según la fuente.","Duración: hasta 30/04/2027 en la ficha; tres meses en la descripción."],
+ risks:[],miss:["Confirmación de BRP por el casero","Posibilidad real de ampliación","Número de baños"],
+ history:[ADD,SENT],next:"Esperar respuesta de Alex. Confirmar precio, fianza, duración, BRP y videovisita. Seguimiento sugerido: 04/12/2026.",notes:""},
+
+{id:"kamernet-2420080",legacy:7,platform:"Kamernet",lid:"2420080",url:"https://kamernet.nl/en/for-rent/room-amsterdam/twentestraat/room-2420080",
+ title:"Twentestraat",advertiser:"Sabrina",area:"Ámsterdam Zuid / Europaplein",zone:"Zuid",type:"Habitación",photo:null,
+ total:850,totalText:"850 €",totalSub:"Suministros incluidos · 50 € de limpieza (frecuencia sin confirmar)",rent:"850 € (suministros incluidos)",utilities:"Incluidos; limpieza 50 € aparte",
+ deposit:"1.700 €",initial:"2.600 € si la limpieza es un pago único",priv:"12 m²",size:"Sin dato",mates:"2 (mixto)",baths:"Ducha, lavabo y WC privados; WC en pasillo",
+ moveIn:"14/12/2026; enero pendiente",until:"Finales de marzo de 2027 según descripción (sin fecha exacta)",contract:"Temporal hasta finales de marzo de 2027, sin ampliación (descripción).",
+ brpAd:"No indicado",brpConf:"No preguntado",brp:"desconocido",
+ status:"En el radar",priority:"baja",prioNote:"",
+ pros:["Amueblada","Suministros incluidos","Baño privado","Cerca de RAI y Europaplein"],
+ cons:["Solicita mujer","Solo microondas; sin acceso a la cocina principal","Sin salón","Sin visitas","Cuidado de gatos y plantas durante ausencias","Lavadora bajo petición"],
+ disc:["Contrato indefinido según ficha; temporal hasta finales de marzo de 2027 sin ampliación según la descripción."],
+ risks:[],miss:["Admisión de hombres","BRP","Entrada en enero","Frecuencia del cargo de limpieza de 50 €","Fecha exacta de salida"],
+ history:[ADD,RADAR],next:"Prioridad baja. No contactar de momento. Si se reconsidera: confirmar admisión de hombres, BRP y entrada en enero.",notes:""},
+
+{id:"kamernet-2422593",legacy:8,platform:"Kamernet",lid:"2422593",url:"https://kamernet.nl/en/for-rent/room-amsterdam/veldzicht/room-2422593",
+ title:"Veldzicht",advertiser:"Nachonapo",area:"Ámsterdam Osdorp",zone:"Nieuw-West (Osdorp)",type:"Habitación",photo:null,
+ total:1300,totalEstimate:true,totalText:"1.300 €",totalSub:"1.125 € de alquiler + 175 € de suministros estimados",rent:"1.125 €",utilities:"175 € (estimados)",
+ deposit:"1.125 €",initial:"2.425 € + mobiliario (400 € negociables)",priv:"7–8 m²",size:"68 m² (piso)",mates:"1",baths:"Compartidos; número pendiente",
+ moveIn:"01/01/2027",until:"01/01/2028",contract:"01/01/2027 – 01/01/2028.",
+ brpAd:"Sí",brpConf:"Pendiente de confirmación por el casero",brp:"anuncio",
+ status:"Esperando respuesta",priority:"alta",prioNote:"",
+ pros:["BRP anunciado","Un compañero","Entrada en enero","Balcón","Acepta trabajadores y cualquier género"],
+ cons:["Habitación pequeña (7–8 m²)","Mobiliario por 400 € negociables"],
+ disc:["Los 68 m² corresponden al piso, no a la habitación."],
+ risks:[],miss:["Importe real de suministros (175 € estimados)","Precio final del mobiliario","Confirmación de BRP por el casero","Número de baños"],
+ history:[ADD,SENT],next:"Prioridad alta. Esperar respuesta; confirmar BRP, coste total y mobiliario, y proponer videovisita.",notes:""},
+
+{id:"kamernet-2422510",legacy:9,platform:"Kamernet",lid:"2422510",url:"https://kamernet.nl/en/for-rent/room-amsterdam/nieuwe-osdorpergracht/room-2422510",
+ title:"Nieuwe Osdorpergracht",advertiser:"Anunciante sin nombre registrado",area:"Ámsterdam Osdorp",zone:"Nieuw-West (Osdorp)",type:"Habitación",photo:null,
+ total:1300,totalText:"1.300 €",totalSub:"Suministros incluidos",rent:"1.300 € (suministros incluidos)",utilities:"Incluidos",
+ deposit:"2.600 €",initial:"3.900 € (primer mes + fianza)",priv:"20 m²",size:"Sin dato",mates:"1–2 (contradictorio)",baths:"Compartidos; número pendiente",
+ moveIn:"Disponible desde 02/12/2026",until:"30/11/2027",contract:"Hasta 30/11/2027 según anuncio.",
+ brpAd:"No indicado",brpConf:"Pendiente; preguntado en el mensaje del 02/12/2026",brp:"pendiente",
+ status:"Esperando respuesta",priority:"alta",prioNote:"",
+ pros:["Habitación amplia","Salón compartido","Tranvía cercano"],
+ cons:["Fianza elevada (dos meses)"],
+ disc:["Mobiliario: información contradictoria.","Número de compañeros: 1 o 2 según la fuente."],
+ risks:[],miss:["Confirmación de BRP","Fecha de inicio compatible con tu llegada del 03/01/2027 y si se cobraría diciembre","Número de baños"],
+ history:[ADD,{date:"02/12/2026",type:"contacto",text:"Mensaje enviado por Kamernet. Llegada comunicada: 03/01/2027."}],
+ next:"Prioridad alta. Esperar respuesta; confirmar BRP y entrada compatible con la llegada.",notes:""},
+
+{id:"kamernet-2422630",legacy:10,platform:"Kamernet",lid:"2422630",url:"https://kamernet.nl/en/for-rent/room-amsterdam/postjesweg/room-2422630",
+ title:"Postjesweg (Rembrandtpark)",advertiser:"Anunciante sin nombre registrado",area:"Ámsterdam West",zone:"West",type:"Habitación (subarriendo)",photo:null,
+ total:1230,totalText:"1.230 €",totalSub:"1.150 € de alquiler + 80 € de suministros",rent:"1.150 €",utilities:"80 €",
+ deposit:"2.000 €",initial:"3.230 € (primer mes + fianza)",priv:"18 m²",size:"Sin dato",mates:"2",baths:"Compartidos; número pendiente",
+ moveIn:"Disponible desde 20/12/2026",until:"30/06/2027",contract:"Subarriendo temporal hasta 30/06/2027.",
+ brpAd:"Sin dato registrado",brpConf:"No permitido: confirmado por el anunciante el 02/12/2026",brp:"no",
+ status:"Respuesta recibida",priority:"temporal",prioNote:"Solo como alojamiento temporal por no permitir BRP.",
+ brpImpact:"Sin BRP no podrás empadronarte en esta dirección. Necesitarías otra dirección para inscribirte en el municipio, trámite necesario para obtener el BSN como residente y para gestiones como banco, seguro médico o impuestos. Úsala solo como alojamiento temporal.",
+ pros:["Amueblada","Balcón privado","Junto a Rembrandtpark","Dentro del presupuesto máximo"],
+ cons:["BRP expresamente no permitido","Contrato temporal hasta 30/06/2027"],
+ disc:[],
+ risks:["Subarriendo: verificar que esté autorizado por el propietario antes de cualquier pago.","No realizar pagos sin verificar las condiciones."],
+ miss:["Autorización del subarriendo","Si se cobra alquiler desde el 20/12/2026 o desde tu llegada","Número de baños"],
+ history:[ADD,{date:"02/12/2026",type:"contacto",text:"Mensaje enviado por Kamernet. Llegada comunicada: 03/01/2027."},
+  {date:"02/12/2026",type:"respuesta",text:"Respuesta del anunciante: «Registration at the address isn’t possible. Other than that, everything is sorted.» Solicita teléfono, confirmación de encaje y respuestas a preguntas del anuncio."}],
+ next:"Se mantiene en seguimiento pese a no permitir BRP. Respuesta posterior pendiente de decidir.",
+ notes:"02/12/2026 · Respuesta del anunciante: Registration at the address isn’t possible. Other than that, everything is sorted. Solicita teléfono, confirmación de encaje y respuestas a preguntas del anuncio. Opción mantenida en seguimiento, no descartada. Respuesta posterior no confirmada."}
+];
+
+/* ===== Estado local (por identificador estable) ===== */
+const KEY="ams-v15:";
+const LEGACY="ams-v05-";
+const LEGACY_MAP={"En el radar · Sin contactar":"En el radar"};
+const S={};
+function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function msg(t){document.getElementById("saveMsg").textContent=t}
+function today(){const d=new Date();return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
+function parseDate(s){const m=/(\d{2})\/(\d{2})\/(\d{4})/.exec(s||"");return m?new Date(+m[3],m[2]-1,+m[1]).getTime():0}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+let EMB={};
+try{EMB=JSON.parse(document.getElementById("embedded-state").textContent||"{}")||{}}catch(e){EMB={}}
+
+function save(id){
+  S[id].updatedAt=Date.now();
+  if(!lsSet(KEY+id,JSON.stringify(S[id])))msg("Aviso: no se pudo guardar en este navegador (almacenamiento lleno o bloqueado). Exporta el HTML para no perder los cambios.");
+  else msg("Cambios guardados en este navegador · "+new Date().toLocaleTimeString("es-ES"));
+}
+
+LISTINGS.forEach(L=>{
+  const base={status:L.status,priority:L.priority,notes:L.notes||"",photo:null,events:[],updatedAt:0};
+  let local=null;try{local=JSON.parse(lsGet(KEY+L.id))}catch(e){}
+  const emb=EMB[L.id]||null;
+  let pick=null;
+  if(local&&emb)pick=(local.updatedAt||0)>=(emb.updatedAt||0)?local:emb;else pick=local||emb;
+  if(!pick){ /* Migración desde V14 (claves por posición) sin borrar los datos antiguos */
+    const i=L.legacy,suf=i===10?"-v14":"";
+    const st=lsGet(LEGACY+"state"+i+suf),nt=lsGet(LEGACY+"notes"+i+suf),ph=lsGet(LEGACY+"photo"+i);
+    if(st!==null||nt!==null||ph!==null){
+      const m={};
+      if(st!==null){const v=LEGACY_MAP[st]||st;if(STATUSES.includes(v))m.status=v}
+      if(nt!==null&&nt!=="")m.notes=nt;
+      if(ph)m.photo=ph;
+      S[L.id]=Object.assign(base,m);save(L.id);return;
+    }
+  }
+  S[L.id]=Object.assign(base,pick||{});
+  if(!Array.isArray(S[L.id].events))S[L.id].events=[];
+});
+
+/* ===== Historial y contadores ===== */
+const CONTACT_ST=["Contactado","Esperando respuesta","Respuesta recibida","Visita programada","Visita realizada","En negociación","Contrato recibido","Contrato firmado"];
+const RESP_ST=["Respuesta recibida","Visita programada","Visita realizada","En negociación","Contrato recibido","Contrato firmado"];
+const VISIT_ST=["Visita programada","Visita realizada"];
+function allEvents(L){return L.history.concat(S[L.id].events.map(e=>Object.assign({local:true},e)))}
+/* Una respuesta implica contacto previo; una visita implica contacto y respuesta */
+const IMPLIES={contacto:["contacto","respuesta","visita"],respuesta:["respuesta","visita"],visita:["visita"]};
+function hasType(L,t){const ok=IMPLIES[t]||[t];return allEvents(L).some(e=>ok.includes(e.type))}
+function lastDate(L){return Math.max(...allEvents(L).map(e=>parseDate(e.date)))}
+function counts(){
+  document.getElementById("cTotal").textContent=LISTINGS.length;
+  document.getElementById("cContacts").textContent=LISTINGS.filter(L=>hasType(L,"contacto")||CONTACT_ST.includes(S[L.id].status)).length;
+  document.getElementById("cResponses").textContent=LISTINGS.filter(L=>hasType(L,"respuesta")||RESP_ST.includes(S[L.id].status)).length;
+  document.getElementById("cVisits").textContent=LISTINGS.filter(L=>hasType(L,"visita")||VISIT_ST.includes(S[L.id].status)).length;
+}
+function eventTypeFor(st){if(st==="Contactado"||st==="Esperando respuesta")return"contacto";if(VISIT_ST.includes(st))return"visita";if(RESP_ST.includes(st))return"respuesta";return"estado"}
+
+/* ===== Presentación ===== */
+function budget(L){
+  if(L.total==null)return'<span class="badge b-grey">Coste total sin confirmar</span>';
+  const est=L.totalEstimate?" (estimado)":"";
+  if(L.total<=1200)return'<span class="badge b-ok">Dentro del presupuesto ideal'+est+'</span>';
+  if(L.total<=1300)return'<span class="badge b-warn">Dentro del máximo'+est+'</span>';
+  return'<span class="badge b-bad">Supera el máximo · alternativa excepcional</span>';
+}
+function priceBand(L){if(L.total==null)return"unknown";if(L.total<=1200)return"ideal";if(L.total<=1300)return"max";return"over"}
+function list(a){return a&&a.length?"<ul>"+a.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul>":'<p class="muted">Ninguno registrado.</p>'}
+function box(cls,title,a){return a&&a.length?'<div class="alert '+cls+'"><h4>'+title+"</h4><ul>"+a.map(x=>"<li>"+esc(x)+"</li>").join("")+"</ul></div>":""}
+function feat(label,val,wide){return'<div'+(wide?' class="wide"':"")+"><dt>"+esc(label)+"</dt><dd>"+esc(val)+"</dd></div>"}
+
+function cardHTML(L){
+  const st=S[L.id],id=L.id,noBrp=L.brp==="no";
+  const photoSrc=st.photo||L.photo;
+  const photo='<figure class="photo">'+
+    (photoSrc?'<img src="'+esc(photoSrc)+'" alt="Fotografía del anuncio de '+esc(L.title)+'" loading="lazy" data-fallback="1">':"")+
+    '<div class="fallback"'+(photoSrc?' hidden':"")+'>Fotografía original pendiente de incorporar.<br><a href="'+esc(L.url)+'" target="_blank" rel="noopener">Ver fotos en el anuncio original</a></div>'+
+    (st.photo?'<figcaption>Foto local añadida por ti</figcaption>':(L.photo?'<figcaption>Foto remota del anuncio; requiere conexión</figcaption>':""))+
+    "</figure>";
+  const photoLinks=L.photo?'<p class="photolinks"><a href="'+esc(L.photo)+'" target="_blank" rel="noopener">Ver foto original a tamaño completo</a></p>':"";
+  const statusLabel=st.status+(noBrp&&st.status==="Respuesta recibida"?" — BRP no permitido":"");
+  const stCls=st.status==="Descartado"||st.status==="Ya no disponible"?"b-grey":(noBrp?"b-bad":"");
+  const hist=allEvents(L).map(e=>'<li><time>'+esc(e.date)+"</time>"+esc(e.text)+(e.local?' <span class="local">(registrado en el navegador)</span>':"")+"</li>").join("");
+  const opts=STATUSES.map(s=>'<option'+(s===st.status?" selected":"")+">"+esc(s)+"</option>").join("");
+  const popts=Object.keys(PRIO).map(k=>'<option value="'+k+'"'+(k===st.priority?" selected":"")+">"+esc(PRIO[k].l)+"</option>").join("");
+  return '<article class="card'+(noBrp?" no-brp":"")+'" id="card-'+id+'" data-id="'+id+'" aria-labelledby="t-'+id+'">'+
+  photo+photoLinks+
+  '<div class="badges"><span class="badge '+stCls+'">'+esc(statusLabel)+'</span><span class="badge b-prio">Prioridad: '+esc(PRIO[st.priority]?PRIO[st.priority].l:st.priority)+"</span>"+budget(L)+
+    (noBrp?'<span class="badge b-bad">Sin BRP</span>':"")+"</div>"+
+  '<h3 id="t-'+id+'">'+esc(L.title)+"</h3>"+
+  '<p class="muted">'+esc(L.advertiser)+" · "+esc(L.platform)+" · "+esc(L.area)+" · "+esc(L.type)+" · ID "+esc(L.lid)+"</p>"+
+  '<div class="price">'+esc(L.totalText)+' <small>/ mes total</small></div><p class="muted">'+esc(L.totalSub)+"</p>"+
+  (noBrp?'<div class="alert a-brp" role="note"><h4>⚠ Empadronamiento (BRP) no permitido</h4><p style="margin:0">'+esc(L.brpImpact||"")+"</p></div>":"")+
+  '<dl class="features">'+
+   feat("Alquiler base",L.rent)+feat("Suministros",L.utilities)+
+   feat("Fianza",L.deposit)+feat("Desembolso inicial",L.initial)+
+   feat("Superficie privada",L.priv)+feat("Superficie total",L.size)+
+   feat("Compañeros",L.mates)+feat("Baños y WC",L.baths)+
+   feat("Entrada (disponible desde)",L.moveIn)+feat("Until (disponible hasta)",L.until)+
+   feat("BRP según anuncio",L.brpAd)+feat("BRP · confirmación del casero",L.brpConf)+
+   feat("Estado BRP",BRP[L.brp],true)+
+  "</dl>"+
+  "<p><b>Contrato:</b> "+esc(L.contract)+"</p>"+
+  "<h4>Ventajas</h4>"+list(L.pros)+"<h4>Inconvenientes</h4>"+list(L.cons)+
+  box("a-risk","⚠ Riesgos",L.risks)+box("a-disc","⚠ Discrepancias en el anuncio",L.disc)+box("a-miss","Información pendiente",L.miss)+
+  '<a class="btn" href="'+esc(L.url)+'" target="_blank" rel="noopener">Ver anuncio original<span class="sr" style="position:absolute;left:-9999px"> de '+esc(L.title)+"</span></a>"+
+  "<hr><h4>Seguimiento</h4><ul class=\"history\">"+hist+"</ul>"+
+  "<p><b>Próxima acción:</b> "+esc(L.next)+"</p>"+(L.prioNote?'<p class="muted">'+esc(L.prioNote)+"</p>":"")+
+  '<div class="controls">'+
+   '<label for="st-'+id+'">Estado actual</label><select id="st-'+id+'" data-act="status">'+opts+"</select>"+
+   '<label for="pr-'+id+'">Prioridad</label><select id="pr-'+id+'" data-act="priority">'+popts+"</select>"+
+   '<label for="nt-'+id+'">Respuestas y notas</label><textarea id="nt-'+id+'" data-act="notes" rows="4" placeholder="Añadir novedades, fechas o acuerdos…">'+esc(st.notes)+"</textarea>"+
+   '<label for="hi-'+id+'">Añadir entrada al historial (con fecha de hoy)</label><div class="row"><input type="text" id="hi-'+id+'" placeholder="Ej.: Videovisita acordada para el 05/12/2026"><button type="button" data-act="addhist">Añadir</button></div>'+
+   '<label for="ph-'+id+'">Añadir foto local del anuncio</label><input class="fileinput" type="file" accept="image/*" id="ph-'+id+'" data-act="photo">'+
+   (st.photo?'<button type="button" data-act="rmphoto">Quitar foto local</button>':"")+
+  "</div></article>";
+}
+
+function wireImages(root){
+  root.querySelectorAll("img[data-fallback]").forEach(img=>{
+    const fb=img.parentNode.querySelector(".fallback");
+    const fail=()=>{img.hidden=true;if(fb)fb.hidden=false};
+    img.addEventListener("error",fail);
+    if(img.complete&&img.naturalWidth===0&&img.src)fail();
+  });
+}
+
+function filtered(){
+  const fs=document.getElementById("fStatus").value,fb=document.getElementById("fBrp").value,fp=document.getElementById("fPrice").value,fa=document.getElementById("fArea").value,so=document.getElementById("fSort").value;
+  let a=LISTINGS.filter(L=>(!fs||S[L.id].status===fs)&&(!fb||L.brp===fb)&&(!fp||priceBand(L)===fp)&&(!fa||L.zone===fa));
+  const idx=L=>LISTINGS.indexOf(L);
+  const pv=L=>(PRIO[S[L.id].priority]||{v:-1}).v;
+  const price=(L,inf)=>L.total==null?inf:L.total;
+  const cmp={
+    priority:(x,y)=>pv(y)-pv(x)||idx(x)-idx(y),
+    priceAsc:(x,y)=>price(x,1e9)-price(y,1e9)||idx(x)-idx(y),
+    priceDesc:(x,y)=>price(y,-1)-price(x,-1)||idx(x)-idx(y),
+    dateDesc:(x,y)=>lastDate(y)-lastDate(x)||idx(x)-idx(y),
+    dateAsc:(x,y)=>lastDate(x)-lastDate(y)||idx(x)-idx(y)
+  }[so];
+  return a.sort(cmp);
+}
+function render(){
+  const box=document.getElementById("cards"),a=filtered();
+  box.innerHTML=a.map(cardHTML).join("")||'<p class="muted">Ninguna oferta coincide con los filtros.</p>';
+  wireImages(box);
+  document.getElementById("resultCount").textContent="Mostrando "+a.length+" de "+LISTINGS.length+" ofertas"+(document.getElementById("fSort").value==="priceAsc"||document.getElementById("fSort").value==="priceDesc"?" · las ofertas sin coste total confirmado aparecen al final":"");
+  counts();
+}
+function rerenderCard(id,focusSel){
+  const old=document.getElementById("card-"+id);if(!old){render();return}
+  const L=LISTINGS.find(x=>x.id===id);const t=document.createElement("div");t.innerHTML=cardHTML(L);
+  const n=t.firstElementChild;old.replaceWith(n);wireImages(n);counts();
+  if(focusSel){const f=n.querySelector(focusSel);if(f)f.focus()}
+}
+
+/* ===== Filtros ===== */
+(function initFilters(){
+  const fs=document.getElementById("fStatus");fs.innerHTML='<option value="">Todos</option>'+STATUSES.map(s=>"<option>"+esc(s)+"</option>").join("");
+  const fb=document.getElementById("fBrp");fb.innerHTML='<option value="">Todos</option>'+Object.keys(BRP).map(k=>'<option value="'+k+'">'+esc(BRP[k])+"</option>").join("");
+  const zones=[...new Set(LISTINGS.map(L=>L.zone))];
+  document.getElementById("fArea").innerHTML='<option value="">Todas</option>'+zones.map(z=>"<option>"+esc(z)+"</option>").join("");
+  ["fStatus","fBrp","fPrice","fArea","fSort"].forEach(i=>document.getElementById(i).addEventListener("change",render));
+  document.getElementById("fReset").addEventListener("click",()=>{["fStatus","fBrp","fPrice","fArea"].forEach(i=>document.getElementById(i).value="");document.getElementById("fSort").value="priority";render()});
+})();
+
+/* ===== Controles de cada tarjeta (delegación) ===== */
+const cardsEl=document.getElementById("cards");
+cardsEl.addEventListener("change",e=>{
+  const el=e.target,card=el.closest(".card");if(!card)return;const id=card.dataset.id,act=el.dataset.act;
+  if(act==="status"){
+    const prev=S[id].status,v=el.value;if(v===prev)return;
+    S[id].status=v;S[id].events.push({date:today(),type:eventTypeFor(v),text:"Estado cambiado de «"+prev+"» a «"+v+"»."});
+    save(id);rerenderCard(id,"#st-"+CSS.escape(id));
+    if(document.getElementById("fStatus").value)render();
+  }else if(act==="priority"){
+    S[id].priority=el.value;save(id);rerenderCard(id,"#pr-"+CSS.escape(id));
+  }else if(act==="photo"){
+    const f=el.files&&el.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{const img=new Image();img.onload=()=>{
+      const max=1600,sc=Math.min(1,max/Math.max(img.width,img.height));
+      const c=document.createElement("canvas");c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+      let data;try{data=c.toDataURL("image/jpeg",0.85)}catch(err){data=r.result}
+      S[id].photo=data;save(id);rerenderCard(id,"#ph-"+CSS.escape(id));
+    };img.onerror=()=>msg("No se pudo leer la imagen seleccionada.");img.src=r.result};
+    r.readAsDataURL(f);
+  }
+});
+cardsEl.addEventListener("input",e=>{
+  const el=e.target;if(el.dataset.act!=="notes")return;const id=el.closest(".card").dataset.id;S[id].notes=el.value;save(id);
+});
+cardsEl.addEventListener("click",e=>{
+  const el=e.target.closest("button");if(!el)return;const card=el.closest(".card");if(!card)return;const id=card.dataset.id;
+  if(el.dataset.act==="addhist"){
+    const inp=card.querySelector("#hi-"+CSS.escape(id)),t=inp.value.trim();if(!t){inp.focus();return}
+    S[id].events.push({date:today(),type:"nota",text:t});save(id);rerenderCard(id,"#hi-"+CSS.escape(id));
+  }else if(el.dataset.act==="rmphoto"){
+    S[id].photo=null;save(id);rerenderCard(id,"#ph-"+CSS.escape(id));
+  }
+});
+
+/* ===== Exportación portable (incluye cambios y fotos) ===== */
+document.getElementById("btnExport").addEventListener("click",()=>{
+  const clone=document.documentElement.cloneNode(true);
+  clone.querySelector("#cards").innerHTML="";
+  clone.querySelector("#saveMsg").textContent="";
+  clone.querySelector("#resultCount").textContent="";
+  const snap={};Object.keys(S).forEach(k=>snap[k]=S[k]);
+  clone.querySelector("#embedded-state").textContent=JSON.stringify(snap).replace(/</g,"\\u003c");
+  const html="<!DOCTYPE html>\n"+clone.outerHTML;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));
+  a.download="Seguimiento_vivienda_Amsterdam_V15_con_cambios.html";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+  msg("HTML exportado con estados, notas, historial y fotos.");
+});
+
+render();
+</script>
+</body>
 </html>
