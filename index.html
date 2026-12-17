@@ -99,6 +99,7 @@ svg text{font-family:Manrope,system-ui,sans-serif}
         <button id="addDoor" type="button">+ Door</button>
         <button id="addWin" type="button">+ Window</button>
       </div>
+      <p class="note">HOVET (78 × 196 cm, €149) leans with its foot about 20 cm from the wall; IKEA says to secure it to the wall with the included fittings. The thick line marks the side facing into the room.</p>
       <p class="note">For two people of 175 and 180 cm, 140 × 200 is the minimum; 160 × 200 is roomier but leaves only 60 cm of a 220 cm wide room.</p>
     </section>
     <section>
@@ -123,7 +124,7 @@ svg text{font-family:Manrope,system-ui,sans-serif}
 const KEY='bedroom-planner-v1';
 const NAMES={bed:'Bed',wardrobe:'Wardrobe',rack:'Shirt rack',night:'Nightstand',drawers:'Drawers',desk:'Desk',chair:'Chair',mirror:'Mirror',box:'Custom piece'};
 const FRONT={wardrobe:55,rack:45,drawers:45};
-const PAL=[['bed',140,200,'Bed'],['bed',160,200,'Bed'],['bed',120,200,'Bed'],['wardrobe',100,58,'Wardrobe'],['wardrobe',150,58,'Wardrobe'],['rack',90,45,'Shirt rack'],['night',40,35,'Nightstand'],['drawers',80,48,'Drawers'],['desk',100,50,'Desk'],['chair',45,45,'Chair'],['mirror',40,30,'Mirror'],['box',60,40,'Custom piece']];
+const PAL=[['bed',140,200,'Bed'],['bed',160,200,'Bed'],['bed',120,200,'Bed'],['wardrobe',100,58,'Wardrobe'],['wardrobe',150,58,'Wardrobe'],['rack',90,45,'Shirt rack'],['night',40,35,'Nightstand'],['drawers',80,48,'Drawers'],['desk',100,50,'Desk'],['chair',45,45,'Chair'],['mirror',78,20,'HOVET mirror'],['mirror',40,30,'Mirror'],['box',60,40,'Custom piece']];
 const $=i=>document.getElementById(i);
 const svg=$('plan');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -137,7 +138,8 @@ const def0=()=>({room:{w:220,l:385},snap:true,
   {id:'i4',type:'rack',name:'Shirt rack',w:90,d:45,x:175,y:70,rot:90}],
  ops:[{id:'o1',kind:'door',wall:'bottom',pos:135,w:80,flip:false},{id:'o2',kind:'window',wall:'top',pos:40,w:140}]});
 const fixWin=s=>{s.ops.forEach(o=>{if(o.kind==='window'&&o.wall==='bottom'&&o.pos===40&&o.w===140){o.pos=75;o.w=110}});return s};
-const def=()=>fixWin(mirrorRoom(turnRoom(turnRoom(def0()))));
+const doorRight=s=>{const d=s.ops.find(o=>o.kind==='door'&&o.wall==='top');if(d){d.pos=s.room.w-d.w;d.flip=true}return s};
+const def=()=>doorRight(fixWin(mirrorRoom(turnRoom(turnRoom(def0())))));
 function mirrorRoom(s){const W=s.room.w;
  s.items.forEach(it=>{const fw=it.rot%180?it.d:it.w;it.x=W-(it.x+fw);it.rot=(360-it.rot)%360});
  s.ops.forEach(o=>{if(o.wall==='top'||o.wall==='bottom'){o.pos=W-o.pos-o.w;o.flip=!o.flip}else o.wall=o.wall==='left'?'right':'left'});
@@ -177,7 +179,7 @@ function detail(it){const w=it.w,d=it.d,t=it.type;let s='';
  else if(t==='night'||t==='drawers'){const n=t==='night'?1:3;for(let i=1;i<=n;i++)s+=`<line x1="3" y1="${d*i/(n+1)}" x2="${w-3}" y2="${d*i/(n+1)}" stroke="var(--stroke)" stroke-width=".5" opacity=".6"/>`}
  else if(t==='chair')s+=`<rect x="4" y="2" width="${w-8}" height="7" rx="3" fill="var(--stroke)" opacity=".35"/>`;
  else if(t==='desk')s+=`<rect x="${w*.3}" y="${d-10}" width="${w*.4}" height="6" rx="2" fill="none" stroke="var(--stroke)" stroke-width=".5" opacity=".6"/>`;
- else if(t==='mirror')s+=`<rect x="5" y="5" width="${w-10}" height="${d-10}" rx="3" fill="var(--card)" opacity=".7"/>`;
+ else if(t==='mirror')s+=`<line x1="2" y1="${d-2}" x2="${w-2}" y2="${d-2}" stroke="var(--stroke)" stroke-width="2.4"/><path d="M2 0L2 ${d-2}M${w-2} 0L${w-2} ${d-2}" stroke="var(--stroke)" stroke-width=".7"/>${[.2,.45,.7].map(f=>`<line x1="${w*f}" y1="${d-5}" x2="${w*f+10}" y2="3" stroke="var(--card)" stroke-width="1.4" opacity=".8"/>`).join('')}`;
  return s}
 
 function opening(o){const{w:RW,l:RL}=S.room;
@@ -259,7 +261,7 @@ svg.addEventListener('dblclick',e=>{const g=e.target.closest('[data-id]');if(g){
 
 function cur(){return sel&&sel.k==='item'?S.items.find(i=>i.id===sel.id):null}
 function rotate(){const it=cur();if(!it)return;push();const A=box(it),cx=A.x+A.w/2,cy=A.y+A.h/2;it.rot=(it.rot+90)%360;const[w,h]=fp(it);it.x=sn(cx-w/2);it.y=sn(cy-h/2);clampItem(it);render()}
-function add(t,w,d,name){push();const it={id:'i'+nid++,type:t,name,w,d,rot:0,x:0,y:0};it.x=sn((S.room.w-w)/2);it.y=sn((S.room.l-d)/2);clampItem(it);S.items.push(it);sel={k:'item',id:it.id};render()}
+function add(t,w,d,name){push();const it={id:'i'+nid++,type:t,name,w,d,rot:0,x:0,y:0};if(t==='mirror')autoPlace(it);else{it.x=sn((S.room.w-w)/2);it.y=sn((S.room.l-d)/2)}clampItem(it);S.items.push(it);sel={k:'item',id:it.id};render()}
 function removeSel(){if(!sel)return;push();S.items=S.items.filter(i=>i.id!==sel.id);S.ops=S.ops.filter(o=>o.id!==sel.id);sel=null;render()}
 
 $('pal').innerHTML=PAL.map(([t,w,d,n],i)=>`<button type="button" data-p="${i}">${n}<small>${w} × ${d} cm</small></button>`).join('');
@@ -295,7 +297,18 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input'))return;
 const start=d=>{S=d&&d.items&&d.room?d:load()||def();
  if(!S.v2){S.v2=1;const dr=S.ops.find(o=>o.kind==='door');if(dr&&dr.wall==='bottom'){turnRoom(S);turnRoom(S)}}
  if(!S.v3){S.v3=1;const dr=S.ops.find(o=>o.kind==='door');if(dr&&dr.wall==='top'&&dr.pos+dr.w/2<S.room.w/2)mirrorRoom(S);fixWin(S)}
+ if(!S.v5){S.v5=1;doorRight(S)}
+ if(!S.v4){S.v4=1;if(!S.items.some(i=>/hovet/i.test(i.name))){bumpId();const m={id:'i'+nid++,type:'mirror',name:'HOVET mirror',w:78,d:20,x:0,y:0,rot:0};S.items.push(m);autoPlace(m)}}
  bumpId();render()};
+function autoPlace(it){const{w:W,l:L}=S.room,bed=S.items.find(i=>i.type==='bed'&&i!==it),B=bed?box(bed):{x:W/2,y:L/2,w:0,h:0};
+ const fz=S.items.filter(i=>i!==it&&FRONT[i.type]).map(frontZone),dz=S.ops.filter(o=>o.kind==='door').map(zoneOf);let best=null;
+ for(const[wl,r]of[['top',0],['bottom',180],['left',270],['right',90]]){it.rot=r;const[w,h]=fp(it),horiz=wl==='top'||wl==='bottom',len=horiz?W-w:L-h;
+  for(let p=0;p<=len;p+=5){it.x=wl==='left'?0:wl==='right'?W-w:p;it.y=wl==='top'?0:wl==='bottom'?L-h:p;const A=box(it);
+   if(S.items.some(b=>b!==it&&ov(A,box(b)))||fz.some(z=>ov(A,z))||dz.some(z=>ov(A,z)))continue;
+   if(S.ops.some(o=>o.kind==='window'&&o.wall===wl&&p<o.pos+o.w&&o.pos<p+(horiz?w:h)))continue;
+   const gx=Math.max(0,A.x-B.x-B.w,B.x-A.x-A.w),gy=Math.max(0,A.y-B.y-B.h,B.y-A.y-A.h),sc=gx+gy+Math.hypot(A.x+A.w/2-B.x-B.w/2,A.y+A.h/2-B.y-B.h/2)*.01;
+   if(!best||sc<best.sc)best={sc,x:it.x,y:it.y,rot:r}}}
+ if(best){it.x=best.x;it.y=best.y;it.rot=best.rot}else{it.rot=0;it.x=sn((W-it.w)/2);it.y=sn((L-it.d)/2)}}
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
