@@ -29,9 +29,16 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;padding:10p
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .stage{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column}
 #plan{width:100%;height:calc(100vh - 200px);min-height:460px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:block}
-.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 2px 8px;position:sticky;top:0;z-index:2;background:var(--card)}
+.tools{position:sticky;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 2px 8px;position:sticky;top:0;z-index:2;background:var(--card)}
 .tools span{flex:1 1 120px;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tools button{padding:0 12px}.tools button:disabled{opacity:.4;cursor:default}
+.tools button{padding:0 12px}
+.pip{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:48px;padding:0}.pip span{display:block;width:24px;height:5px;border-radius:3px;border:1px solid var(--line)}
+.cp{position:absolute;top:100%;right:0;z-index:5;width:min(300px,100%);background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 10px 30px #0004}
+.sv{position:relative;height:170px;border-radius:10px;touch-action:none;cursor:crosshair}
+.hue{position:relative;height:24px;border-radius:12px;margin:14px 6px 4px;background:linear-gradient(to right,red,#ff0,lime,cyan,blue,#f0f,red);touch-action:none;cursor:pointer}
+.dot{position:absolute;width:24px;height:24px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0007,0 1px 5px #0008;transform:translate(-50%,-50%);pointer-events:none}.hue .dot{top:50%}
+.cprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}.cprow input{font-family:ui-monospace,monospace}.cp .sw{margin-top:10px}
+.sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.sw button{width:36px;min-height:36px;height:36px;padding:0;border-radius:50%;border:2px solid var(--line)}.sw button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.sw .pipc{display:inline-flex;align-items:center;justify-content:center;background:var(--card)}.sw .def{border-radius:10px;width:auto;padding:0 10px;font-size:13px}.sw input{width:36px;height:36px;border-radius:50%}.tools button:disabled{opacity:.4;cursor:default}
 @media(max-width:860px){#plan{height:calc(100svh - 190px);min-height:380px}header p{font-size:13px}main{padding-inline:10px}.stage{padding:6px}}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 4px 2px;font-size:14px;color:var(--mut)}
 .bar b{color:var(--ink)}
@@ -60,7 +67,13 @@ svg text{font-family:Manrope,system-ui,sans-serif}
 </header>
 <main>
   <div class="stage">
-    <div class="tools"><span id="tName">Tap a piece to select it</span><button id="tRot" type="button" disabled>Rotate</button><button id="tDup" type="button" disabled>Copy</button><button id="tDel" type="button" disabled>Delete</button><button id="tUndo" type="button">Undo</button></div>
+    <div class="tools"><span id="tName">Tap a piece to select it</span><button id="tCol" type="button" class="pip" aria-label="Colour of selected piece" disabled><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg><span id="tColBar"></span></button><button id="tRot" type="button" disabled>Rotate</button><button id="tDup" type="button" disabled>Copy</button><button id="tDel" type="button" disabled>Delete</button><button id="tUndo" type="button">Undo</button>
+      <div id="cp" class="cp" hidden>
+        <div id="sv" class="sv"><div id="svDot" class="dot"></div></div>
+        <div id="hue" class="hue"><div id="hueDot" class="dot"></div></div>
+        <div class="sw" id="cpsw"></div>
+        <div class="cprow"><input type="text" id="hex" maxlength="7" aria-label="Hex colour" spellcheck="false"><button id="cpDone" type="button">Done</button></div>
+      </div></div>
     <svg id="plan" aria-label="Bedroom floor plan"></svg>
     <div class="bar"><span>Free floor: <b id="free">–</b></span><span>·</span><span>Grid squares are 10 cm, bold lines every 50 cm</span></div>
   </div>
@@ -77,6 +90,8 @@ svg text{font-family:Manrope,system-ui,sans-serif}
         <label>Width (cm)<input type="number" id="sw" min="10" max="400" step="1"></label>
         <label>Depth (cm)<input type="number" id="sd" min="10" max="400" step="1"></label>
       </div>
+      <label style="margin-top:8px">Colour</label>
+      <div class="sw" id="swc"></div>
       <div class="row3" style="margin-top:8px">
         <button id="rot" type="button">Rotate</button>
         <button id="dup" type="button">Duplicate</button>
@@ -127,6 +142,10 @@ const FRONT={wardrobe:55,rack:45,drawers:45};
 const PAL=[['bed',140,200,'Bed'],['bed',160,200,'Bed'],['bed',120,200,'Bed'],['wardrobe',100,58,'Wardrobe'],['wardrobe',150,58,'Wardrobe'],['rack',90,45,'Shirt rack'],['night',40,35,'Nightstand'],['drawers',80,48,'Drawers'],['desk',100,50,'Desk'],['chair',45,45,'Chair'],['mirror',78,20,'HOVET mirror'],['mirror',40,30,'Mirror'],['box',60,40,'Custom piece']];
 const $=i=>document.getElementById(i);
 const svg=$('plan');
+const okc=c=>/^#[0-9a-f]{6}$/i.test(c||'');
+const fillOf=it=>okc(it.color)?it.color:`var(--f-${it.type})`;
+const inkOf=it=>{if(!okc(it.color))return'var(--ink)';const n=parseInt(it.color.slice(1),16),l=(.299*(n>>16)+.587*(n>>8&255)+.114*(n&255))/255;return l<.55?'#fff':'#1d1f22'};
+const SW=['#c8d7f2','#d8bf9c','#8a6a4a','#e7d6b2','#ead3e4','#bfc9c2','#7d9b84','#e8b4a0','#f2d16b','#9aa7b8','#3d3f45','#ffffff'];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S,sel=null,drag=null,hist=[],nid=1;
 
@@ -219,9 +238,9 @@ function render(){const{w:RW,l:RL}=S.room,p=34;
  S.ops.forEach(o=>s+=opening(o));
  const iss=issues(),badIds=new Set(iss.filter(x=>x[0]==='bad').map(x=>x[2]));
  S.items.forEach(it=>{const A=box(it),cx=A.x+A.w/2,cy=A.y+A.h/2,on=sel&&sel.id===it.id,bad=badIds.has(it.id)||S.items.some(b=>b!==it&&ov(A,box(b)));
-  s+=`<g data-id="${it.id}" style="cursor:grab"><g transform="translate(${cx} ${cy}) rotate(${it.rot}) translate(${-it.w/2} ${-it.d/2})"><rect width="${it.w}" height="${it.d}" rx="${it.type==='chair'?8:2}" fill="var(--f-${it.type})" ${it.type==='rack'?'fill-opacity=".55"':''} stroke="${bad?'var(--bad)':on?'var(--acc)':'var(--stroke)'}" stroke-width="${on||bad?2.2:1}"/>${detail(it)}</g>`;
+  s+=`<g data-id="${it.id}" style="cursor:grab"><g transform="translate(${cx} ${cy}) rotate(${it.rot}) translate(${-it.w/2} ${-it.d/2})"><rect width="${it.w}" height="${it.d}" rx="${it.type==='chair'?8:2}" fill="${fillOf(it)}" ${it.type==='rack'?'fill-opacity=".55"':''} stroke="${bad?'var(--bad)':on?'var(--acc)':'var(--stroke)'}" stroke-width="${on||bad?2.2:1}"/>${detail(it)}</g>`;
   const fs=Math.max(5.5,Math.min(10,A.w/7,A.h/4)),vert=A.h>A.w*1.6&&A.w<70;
-  s+=`<text transform="translate(${cx} ${cy})${vert?' rotate(-90)':''}" text-anchor="middle" font-size="${fs}" fill="var(--ink)" stroke="var(--f-${it.type})" stroke-width="2.4" paint-order="stroke" pointer-events="none"><tspan x="0" dy="-.15em" font-weight="800">${esc(it.name)}</tspan><tspan x="0" dy="1.15em" font-size="${fs*.85}">${it.w} × ${it.d}</tspan></text></g>`});
+  s+=`<text transform="translate(${cx} ${cy})${vert?' rotate(-90)':''}" text-anchor="middle" font-size="${fs}" fill="${inkOf(it)}" stroke="${fillOf(it)}" stroke-width="2.4" paint-order="stroke" pointer-events="none"><tspan x="0" dy="-.15em" font-weight="800">${esc(it.name)}</tspan><tspan x="0" dy="1.15em" font-size="${fs*.85}">${it.w} × ${it.d}</tspan></text></g>`});
  if(sel&&sel.k==='item'){const it=S.items.find(i=>i.id===sel.id);if(it)s+=`<g pointer-events="none">${gaps(it)}</g>`}
  svg.innerHTML=s;
  $('issues').innerHTML=iss.length?iss.map(([k,t,id])=>`<li class="${k}" data-id="${id}">${esc(t)}</li>`).join(''):'<li class="ok">No clashes – everything fits and opens.</li>';
@@ -231,6 +250,8 @@ function render(){const{w:RW,l:RL}=S.room,p=34;
 
 function panel(){const it=sel&&sel.k==='item'&&S.items.find(i=>i.id===sel.id),op=sel&&sel.k==='op'&&S.ops.find(o=>o.id===sel.id);
  $('selItem').hidden=!it;$('selOp').hidden=!op;
+ if(it){$('tColBar').style.background=fillOf(it);if(!$('cp').hidden&&cpFor!==it.id)openCP();$('swc').innerHTML=SW.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Colour ${c}" aria-pressed="${it.color===c}"></button>`).join('')+`<button type="button" class="pipc" id="scol" aria-label="Pick any colour"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg></button>`}
+ $('tCol').disabled=!it;if(!it)$('cp').hidden=true;
  $('tName').textContent=it?`${it.name} · ${it.w}×${it.d}`:op?(op.kind==='door'?'Door – drag along a wall':'Window – drag along a wall'):'Tap a piece to select it';
  $('tRot').disabled=$('tDup').disabled=!it;$('tDel').disabled=!it&&!op;
  const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
@@ -268,6 +289,27 @@ $('pal').innerHTML=PAL.map(([t,w,d,n],i)=>`<button type="button" data-p="${i}">$
 $('pal').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){const[t,w,d,n]=PAL[b.dataset.p];add(t,w,d,n)}});
 $('rot').onclick=rotate;$('del').onclick=removeSel;$('odel').onclick=removeSel;
 $('tRot').onclick=rotate;$('tDel').onclick=removeSel;$('tDup').onclick=()=>$('dup').click();$('tUndo').onclick=()=>$('undo').click();
+let colPushed=false;
+const setCol=c=>{const it=cur();if(!it)return;if(!colPushed){push();colPushed=true}if(okc(c))it.color=c.toLowerCase();else delete it.color;render()};
+$('swc').addEventListener('click',e=>{if(e.target.closest('#scol')){openCP();$('tCol').scrollIntoView({block:'nearest'});return}const b=e.target.closest('[data-c]');if(b){colPushed=false;setCol(b.dataset.c);colPushed=false;if(!$('cp').hidden)openCP()}});
+let H=0,Sv=0,V=1,cpFor=null;
+const hsv2hex=(h,s,v)=>{const f=n=>{const k=(n+h/60)%6;return v-v*s*Math.max(0,Math.min(k,4-k,1))};return'#'+[f(5),f(3),f(1)].map(x=>Math.round(x*255).toString(16).padStart(2,'0')).join('')};
+const hex2hsv=c=>{const n=parseInt(c.slice(1),16),r=(n>>16)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);let h=0;if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx]};
+function cpDraw(){const c=hsv2hex(H,Sv,V);$('sv').style.background=`linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${H} 100% 50%))`;
+ Object.assign($('svDot').style,{left:Sv*100+'%',top:(1-V)*100+'%',background:c});Object.assign($('hueDot').style,{left:H/360*100+'%',background:`hsl(${H} 100% 50%)`});
+ if(document.activeElement!==$('hex'))$('hex').value=c}
+function openCP(){const it=cur();if(!it)return;cpFor=it.id;[H,Sv,V]=hex2hsv(okc(it.color)?it.color:'#c8d7f2');
+ $('cpsw').innerHTML=SW.map(c=>`<button type="button" data-c="${c}" style="background:${c}" aria-label="Colour ${c}"></button>`).join('');$('cp').hidden=false;cpDraw()}
+function dragArea(el,fn){el.addEventListener('pointerdown',e=>{if(!cur())return;el.setPointerCapture(e.pointerId);colPushed=false;
+ const mv=ev=>{const r=el.getBoundingClientRect();fn(Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(ev.clientY-r.top)/r.height)));cpDraw();setCol(hsv2hex(H,Sv,V))};
+ const up=()=>{el.removeEventListener('pointermove',mv);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);colPushed=false};
+ mv(e);el.addEventListener('pointermove',mv);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);e.preventDefault()})}
+dragArea($('sv'),(x,y)=>{Sv=x;V=1-y});dragArea($('hue'),x=>{H=Math.min(359.9,x*360)});
+$('tCol').onclick=()=>{$('cp').hidden?openCP():$('cp').hidden=true};
+$('cpDone').onclick=()=>{$('cp').hidden=true};
+$('cpsw').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(b){[H,Sv,V]=hex2hsv(b.dataset.c);cpDraw();colPushed=false;setCol(b.dataset.c);colPushed=false}});
+$('hex').addEventListener('input',e=>{let v=e.target.value.trim();if(v[0]!=='#')v='#'+v;if(okc(v)){[H,Sv,V]=hex2hsv(v);cpDraw();setCol(v)}});
+$('hex').addEventListener('change',()=>{colPushed=false});
 let lastTap={t:0,id:null};
 $('dup').onclick=()=>{const it=cur();if(!it)return;push();const c={...it,id:'i'+nid++,x:it.x+10,y:it.y+10};clampItem(c);S.items.push(c);sel={k:'item',id:c.id};render()};
 $('oflip').onclick=()=>{const o=S.ops.find(o=>sel&&o.id===sel.id);if(o){push();o.flip=!o.flip;render()}};
@@ -292,7 +334,7 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input'))return;
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();$('undo').click();return}
  if(!sel)return;const st=e.shiftKey?10:1,mv={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
  if(mv){e.preventDefault();push();const it=cur();if(it){it.x+=mv[0];it.y+=mv[1];clampItem(it)}else{const o=S.ops.find(o=>o.id===sel.id);if(o)o.pos=Math.min(Math.max(0,o.pos+mv[0]+mv[1]),wallLen(o.wall)-o.w)}render()}
- else if(e.key==='r'||e.key==='R')rotate();else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();removeSel()}else if(e.key==='Escape'){sel=null;render()}});
+ else if(e.key==='r'||e.key==='R')rotate();else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();removeSel()}else if(e.key==='Escape'){if(!$('cp').hidden)$('cp').hidden=true;else{sel=null;render()}}});
 
 const start=d=>{S=d&&d.items&&d.room?d:load()||def();
  if(!S.v2){S.v2=1;const dr=S.ops.find(o=>o.kind==='door');if(dr&&dr.wall==='bottom'){turnRoom(S);turnRoom(S)}}
