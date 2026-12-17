@@ -28,8 +28,11 @@ header p{margin:0;color:var(--mut);font-size:15px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;padding:10px clamp(16px,3vw,32px) 28px;max-width:1240px;margin:0 auto}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .stage{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column}
-#plan{width:100%;height:calc(100vh - 150px);min-height:460px;touch-action:none;user-select:none;-webkit-user-select:none;display:block}
-@media(max-width:860px){#plan{height:72vh}}
+#plan{width:100%;height:calc(100vh - 200px);min-height:460px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:block}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 2px 8px;position:sticky;top:0;z-index:2;background:var(--card)}
+.tools span{flex:1 1 120px;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tools button{padding:0 12px}.tools button:disabled{opacity:.4;cursor:default}
+@media(max-width:860px){#plan{height:calc(100svh - 190px);min-height:380px}header p{font-size:13px}main{padding-inline:10px}.stage{padding:6px}}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 4px 2px;font-size:14px;color:var(--mut)}
 .bar b{color:var(--ink)}
 aside{display:flex;flex-direction:column;gap:14px}
@@ -53,10 +56,11 @@ svg text{font-family:Manrope,system-ui,sans-serif}
 </style>
 <header>
   <h1>Bedroom layout planner</h1>
-  <p>Drag pieces to move · double-click or press R to rotate · arrows nudge 1 cm (Shift = 10 cm)</p>
+  <p>Drag pieces to move · double-tap or press R to rotate · arrows nudge 1 cm (Shift = 10 cm)</p>
 </header>
 <main>
   <div class="stage">
+    <div class="tools"><span id="tName">Tap a piece to select it</span><button id="tRot" type="button" disabled>Rotate</button><button id="tDup" type="button" disabled>Copy</button><button id="tDel" type="button" disabled>Delete</button><button id="tUndo" type="button">Undo</button></div>
     <svg id="plan" aria-label="Bedroom floor plan"></svg>
     <div class="bar"><span>Free floor: <b id="free">–</b></span><span>·</span><span>Grid squares are 10 cm, bold lines every 50 cm</span></div>
   </div>
@@ -214,6 +218,8 @@ function render(){const{w:RW,l:RL}=S.room,p=34;
 
 function panel(){const it=sel&&sel.k==='item'&&S.items.find(i=>i.id===sel.id),op=sel&&sel.k==='op'&&S.ops.find(o=>o.id===sel.id);
  $('selItem').hidden=!it;$('selOp').hidden=!op;
+ $('tName').textContent=it?`${it.name} · ${it.w}×${it.d}`:op?(op.kind==='door'?'Door – drag along a wall':'Window – drag along a wall'):'Tap a piece to select it';
+ $('tRot').disabled=$('tDup').disabled=!it;$('tDel').disabled=!it&&!op;
  const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
  if(it){set('sn',it.name);set('sw',it.w);set('sd',it.d)}
  if(op){$('opTitle').textContent=op.kind==='door'?'Door':'Window';set('ow',op.w);$('oflip').hidden=op.kind!=='door'}
@@ -234,7 +240,9 @@ svg.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-id],[data
  svg.setPointerCapture(e.pointerId);render();e.preventDefault()});
 svg.addEventListener('pointermove',e=>{if(!drag)return;const p=P(e);drag.moved=true;
  if(drag.it){drag.it.x=sn(p.x-drag.dx);drag.it.y=sn(p.y-drag.dy);clampItem(drag.it)}else placeOp(drag.op,p.x,p.y);render()});
-const end=()=>{if(drag&&!drag.moved)hist.pop();drag=null};
+const end=e=>{if(drag&&!drag.moved){hist.pop();
+  if(drag.it&&e.pointerType==='touch'){const now=Date.now();if(lastTap.id===drag.it.id&&now-lastTap.t<350){lastTap={t:0,id:null};drag=null;rotate();return}lastTap={t:now,id:drag.it.id}}}
+ drag=null};
 svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 svg.addEventListener('dblclick',e=>{const g=e.target.closest('[data-id]');if(g){sel={k:'item',id:g.dataset.id};rotate()}});
 
@@ -246,6 +254,8 @@ function removeSel(){if(!sel)return;push();S.items=S.items.filter(i=>i.id!==sel.
 $('pal').innerHTML=PAL.map(([t,w,d,n],i)=>`<button type="button" data-p="${i}">${n}<small>${w} × ${d} cm</small></button>`).join('');
 $('pal').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b){const[t,w,d,n]=PAL[b.dataset.p];add(t,w,d,n)}});
 $('rot').onclick=rotate;$('del').onclick=removeSel;$('odel').onclick=removeSel;
+$('tRot').onclick=rotate;$('tDel').onclick=removeSel;$('tDup').onclick=()=>$('dup').click();$('tUndo').onclick=()=>$('undo').click();
+let lastTap={t:0,id:null};
 $('dup').onclick=()=>{const it=cur();if(!it)return;push();const c={...it,id:'i'+nid++,x:it.x+10,y:it.y+10};clampItem(c);S.items.push(c);sel={k:'item',id:c.id};render()};
 $('oflip').onclick=()=>{const o=S.ops.find(o=>sel&&o.id===sel.id);if(o){push();o.flip=!o.flip;render()}};
 $('addDoor').onclick=()=>{push();const o={id:'o'+nid++,kind:'door',wall:'left',pos:0,w:80,flip:false};placeOp(o,0,S.room.l/2);S.ops.push(o);sel={k:'op',id:o.id};render()};
