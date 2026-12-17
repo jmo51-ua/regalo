@@ -108,6 +108,7 @@ svg text{font-family:Manrope,system-ui,sans-serif}
         <label>Length (cm)<input type="number" id="rl" min="100" max="800" step="1"></label>
       </div>
       <label class="chk"><input type="checkbox" id="snap"> Snap to 5 cm</label>
+      <div class="row" style="margin-bottom:8px"><button id="turn" type="button">Turn room 90° ↻</button><button id="mirror" type="button">Mirror room ⇋</button></div>
       <div class="row3">
         <button id="undo" type="button">Undo</button>
         <button id="copy" type="button">Copy list</button>
@@ -128,13 +129,23 @@ const svg=$('plan');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let S,sel=null,drag=null,hist=[],nid=1;
 
-const def=()=>({room:{w:220,l:385},snap:true,
+const def0=()=>({room:{w:220,l:385},snap:true,
  items:[
   {id:'i1',type:'bed',name:'Bed',w:140,d:200,x:0,y:0,rot:0},
   {id:'i2',type:'night',name:'Nightstand',w:40,d:35,x:145,y:0,rot:0},
-  {id:'i3',type:'wardrobe',name:'Wardrobe',w:100,d:58,x:0,y:215,rot:90},
+  {id:'i3',type:'wardrobe',name:'Wardrobe',w:100,d:58,x:0,y:215,rot:270},
   {id:'i4',type:'rack',name:'Shirt rack',w:90,d:45,x:175,y:70,rot:90}],
  ops:[{id:'o1',kind:'door',wall:'bottom',pos:135,w:80,flip:false},{id:'o2',kind:'window',wall:'top',pos:40,w:140}]});
+const fixWin=s=>{s.ops.forEach(o=>{if(o.kind==='window'&&o.wall==='bottom'&&o.pos===40&&o.w===140){o.pos=75;o.w=110}});return s};
+const def=()=>fixWin(mirrorRoom(turnRoom(turnRoom(def0()))));
+function mirrorRoom(s){const W=s.room.w;
+ s.items.forEach(it=>{const fw=it.rot%180?it.d:it.w;it.x=W-(it.x+fw);it.rot=(360-it.rot)%360});
+ s.ops.forEach(o=>{if(o.wall==='top'||o.wall==='bottom'){o.pos=W-o.pos-o.w;o.flip=!o.flip}else o.wall=o.wall==='left'?'right':'left'});
+ return s}
+function turnRoom(s){const W=s.room.w,L=s.room.l;
+ s.items.forEach(it=>{const h=it.rot%180?it.w:it.d,nx=L-(it.y+h);it.y=it.x;it.x=nx;it.rot=(it.rot+90)%360});
+ s.ops.forEach(o=>{if(o.wall==='top')o.wall='right';else if(o.wall==='right'){o.wall='bottom';o.pos=L-o.pos-o.w;o.flip=!o.flip}else if(o.wall==='bottom')o.wall='left';else{o.wall='top';o.pos=L-o.pos-o.w;o.flip=!o.flip}});
+ s.room={w:L,l:W};return s}
 
 const fp=it=>it.rot%180?[it.d,it.w]:[it.w,it.d];
 const box=it=>{const[w,h]=fp(it);return{x:it.x,y:it.y,w,h}};
@@ -269,6 +280,8 @@ num('rw',v=>{if(v>=100)S.room.w=v});num('rl',v=>{if(v>=100)S.room.l=v});
 $('sn').addEventListener('input',()=>{const it=cur();if(!it)return;if(!typing){push();typing=true}it.name=$('sn').value.slice(0,40)||NAMES[it.type];render()});
 $('snap').onchange=()=>{S.snap=$('snap').checked;save()};
 $('undo').onclick=()=>{const h=hist.pop();if(h){S=JSON.parse(h);if(sel&&![...S.items,...S.ops].some(o=>o.id===sel.id))sel=null;render()}};
+$('turn').onclick=()=>{push();turnRoom(S);render()};
+$('mirror').onclick=()=>{push();mirrorRoom(S);render()};
 $('reset').onclick=()=>{push();S=def();sel=null;render()};
 $('issues').addEventListener('click',e=>{const li=e.target.closest('[data-id]');if(li){sel={k:'item',id:li.dataset.id};render()}});
 $('copy').onclick=async()=>{const t=`Bedroom ${S.room.w} × ${S.room.l} cm\n`+S.items.map(it=>{const A=box(it);return`- ${it.name} ${it.w}×${it.d} cm at ${A.x} cm from left wall, ${A.y} cm from top wall${it.rot?`, rotated ${it.rot}°`:''}`}).join('\n');
@@ -279,7 +292,10 @@ document.addEventListener('keydown',e=>{if(e.target.closest('input'))return;
  if(mv){e.preventDefault();push();const it=cur();if(it){it.x+=mv[0];it.y+=mv[1];clampItem(it)}else{const o=S.ops.find(o=>o.id===sel.id);if(o)o.pos=Math.min(Math.max(0,o.pos+mv[0]+mv[1]),wallLen(o.wall)-o.w)}render()}
  else if(e.key==='r'||e.key==='R')rotate();else if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();removeSel()}else if(e.key==='Escape'){sel=null;render()}});
 
-const start=d=>{S=d&&d.items&&d.room?d:load()||def();bumpId();render()};
+const start=d=>{S=d&&d.items&&d.room?d:load()||def();
+ if(!S.v2){S.v2=1;const dr=S.ops.find(o=>o.kind==='door');if(dr&&dr.wall==='bottom'){turnRoom(S);turnRoom(S)}}
+ if(!S.v3){S.v3=1;const dr=S.ops.find(o=>o.kind==='door');if(dr&&dr.wall==='top'&&dr.pos+dr.w/2<S.room.w/2)mirrorRoom(S);fixWin(S)}
+ bumpId();render()};
 window.claude?.hot?.snapshot?.(()=>S);
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
