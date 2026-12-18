@@ -28,7 +28,7 @@ header p{margin:0;color:var(--mut);font-size:15px}
 main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;padding:10px clamp(16px,3vw,32px) 28px;max-width:1240px;margin:0 auto}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .stage{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;display:flex;flex-direction:column}
-#plan{width:100%;height:calc(100vh - 200px);min-height:460px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:block}
+#plan{width:100%;height:calc(100vh - 200px);min-height:460px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:block}
 .tools{position:sticky;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 2px 8px;position:sticky;top:0;z-index:2;background:var(--card)}
 .tools span{flex:1 1 120px;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tools button{padding:0 12px}
@@ -39,7 +39,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;padding:10p
 .dot{position:absolute;width:24px;height:24px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0007,0 1px 5px #0008;transform:translate(-50%,-50%);pointer-events:none}.hue .dot{top:50%}
 .cprow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:10px}.cprow input{font-family:ui-monospace,monospace}.cp .sw{margin-top:10px}
 .sw{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.sw button{width:36px;min-height:36px;height:36px;padding:0;border-radius:50%;border:2px solid var(--line)}.sw button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc)}.sw .pipc{display:inline-flex;align-items:center;justify-content:center;background:var(--card)}.sw .def{border-radius:10px;width:auto;padding:0 10px;font-size:13px}.sw input{width:36px;height:36px;border-radius:50%}.tools button:disabled{opacity:.4;cursor:default}
-@media(max-width:860px){#plan{height:calc(100svh - 190px);min-height:380px}header p{font-size:13px}main{padding-inline:10px}.stage{padding:6px}}
+@media(max-width:860px){#plan{height:min(calc(100svh - 190px),640px);min-height:360px}#r3canvas{height:62svh;min-height:320px}header p{font-size:13px}main{padding-inline:10px}.stage{padding:6px}}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 4px 2px;font-size:14px;color:var(--mut)}
 .bar b{color:var(--ink)}
 aside{display:flex;flex-direction:column;gap:14px}
@@ -157,12 +157,12 @@ svg text{font-family:Manrope,system-ui,sans-serif}
     </div>
   </div>
   <div class="r3wrap"><canvas id="r3canvas" aria-label="3D view of the bedroom"></canvas><div id="r3msg" class="r3msg">The 3D view loads when you scroll here…</div></div>
-  <p class="note">Drag to look around · scroll or pinch to zoom · right-drag or two-finger drag to pan. Everything you change in the plan, including colours, shows up here straight away. Walls nearest you are cut away so you can see in. Materials and light are approximate; the view outside the window is illustrative.</p>
+  <p class="note">Drag to look around · scroll or pinch to zoom (on a phone, scroll the page by swiping outside the 3D box) · right-drag or two-finger drag to pan. Everything you change in the plan, including colours, shows up here straight away. Walls nearest you are cut away so you can see in. Materials and light are approximate; the view outside the window is illustrative.</p>
 </section>
 </div>
 <script>
 {
-const KEY='bedroom-planner-v1';
+const KEY='bedroom-planner-v2';
 const NAMES={bed:'Bed',wardrobe:'Wardrobe',rack:'Shirt rack',night:'Nightstand',drawers:'Drawers',desk:'Desk',chair:'Chair',mirror:'Mirror',box:'Custom piece'};
 const FRONT={wardrobe:55,rack:45,drawers:45};
 const PAL=[['bed',140,200,'Bed'],['bed',160,200,'Bed'],['bed',120,200,'Bed'],['wardrobe',100,58,'Wardrobe'],['wardrobe',150,58,'Wardrobe'],['rack',90,45,'Shirt rack'],['night',40,35,'Nightstand'],['drawers',80,48,'Drawers'],['desk',100,50,'Desk'],['chair',45,45,'Chair'],['mirror',78,20,'HOVET mirror'],['mirror',40,30,'Mirror'],['box',60,40,'Custom piece']];
@@ -184,7 +184,13 @@ const def0=()=>({room:{w:220,l:385},snap:true,
  ops:[{id:'o1',kind:'door',wall:'bottom',pos:135,w:80,flip:false},{id:'o2',kind:'window',wall:'top',pos:40,w:140}]});
 const fixWin=s=>{s.ops.forEach(o=>{if(o.kind==='window'&&o.wall==='bottom'&&o.pos===40&&o.w===140){o.pos=75;o.w=110}});return s};
 const doorRight=s=>{const d=s.ops.find(o=>o.kind==='door'&&o.wall==='top');if(d){d.pos=s.room.w-d.w;d.flip=true}return s};
-const def=()=>doorRight(fixWin(mirrorRoom(turnRoom(turnRoom(def0())))));
+const def=()=>({room:{w:220,l:385},snap:true,v2:1,v3:1,v4:1,v5:1,v6:1,
+ items:[
+  {id:'i1',type:'wardrobe',name:'Wardrobe',w:117,d:50,x:0,y:0,rot:270,color:'#3d3f45'},
+  {id:'i2',type:'bed',name:'Bed',w:135,d:190,x:0,y:195,rot:180},
+  {id:'i3',type:'night',name:'Nightstand',w:39,d:41,x:136,y:344,rot:180,color:'#3d3f45'},
+  {id:'i4',type:'mirror',name:'HOVET mirror',w:78,d:20,x:200,y:185,rot:90}],
+ ops:[{id:'o1',kind:'door',wall:'top',pos:140,w:80,flip:true},{id:'o2',kind:'window',wall:'bottom',pos:75,w:110}]});
 function mirrorRoom(s){const W=s.room.w;
  s.items.forEach(it=>{const fw=it.rot%180?it.d:it.w;it.x=W-(it.x+fw);it.rot=(360-it.rot)%360});
  s.ops.forEach(o=>{if(o.wall==='top'||o.wall==='bottom'){o.pos=W-o.pos-o.w;o.flip=!o.flip}else o.wall=o.wall==='left'?'right':'left'});
@@ -293,16 +299,19 @@ function placeOp(o,x,y){const{w:RW,l:RL}=S.room,d={top:y,bottom:RL-y,left:x,righ
  o.pos=Math.min(Math.max(0,sn(along-o.w/2)),Math.max(0,wallLen(o.wall)-o.w))}
 
 svg.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-id],[data-op]');
- if(!g){sel=null;render();return}
+ if(!g){drag={empty:true,x:e.clientX,y:e.clientY};return}
  const p=P(e);push();
  if(g.dataset.id){const it=S.items.find(i=>i.id===g.dataset.id);sel={k:'item',id:it.id};drag={it,dx:p.x-it.x,dy:p.y-it.y,moved:false}}
  else{const o=S.ops.find(i=>i.id===g.dataset.op);sel={k:'op',id:o.id};drag={op:o,moved:false}}
- svg.setPointerCapture(e.pointerId);render();e.preventDefault()});
-svg.addEventListener('pointermove',e=>{if(!drag)return;const p=P(e);drag.moved=true;
+ svg.setPointerCapture(e.pointerId);requestAnimationFrame(render);e.preventDefault()});
+svg.addEventListener('pointermove',e=>{if(!drag||drag.empty)return;const p=P(e);drag.moved=true;
  if(drag.it){drag.it.x=sn(p.x-drag.dx);drag.it.y=sn(p.y-drag.dy);clampItem(drag.it)}else placeOp(drag.op,p.x,p.y);render()});
-const end=e=>{if(drag&&!drag.moved){hist.pop();
+const end=e=>{if(drag&&drag.empty){if(e.type==='pointerup'&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<8){sel=null;render()}drag=null;return}
+ if(drag&&!drag.moved){hist.pop();
   if(drag.it&&e.pointerType==='touch'){const now=Date.now();if(lastTap.id===drag.it.id&&now-lastTap.t<350){lastTap={t:0,id:null};drag=null;rotate();return}lastTap={t:now,id:drag.it.id}}}
  drag=null};
+svg.addEventListener('touchstart',e=>{if(e.target.closest('[data-id],[data-op]'))e.preventDefault()},{passive:false});
+svg.addEventListener('touchmove',e=>{if(drag&&!drag.empty)e.preventDefault()},{passive:false});
 svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
 svg.addEventListener('dblclick',e=>{const g=e.target.closest('[data-id]');if(g){sel={k:'item',id:g.dataset.id};rotate()}});
 
@@ -483,7 +492,7 @@ const io3=new (window.IntersectionObserver||class{constructor(f){this.f=f}observ
 io3.observe($('r3canvas'));
 $('r3btns').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)});
 $('r3night').onclick=()=>setNight(!night);
-const start=d=>{S=d&&d.items&&d.room?d:load()||def();
+const start=d=>{S=d&&d.items&&d.room&&d.v6?d:load()||def();
  if(!S.v2){S.v2=1;const dr=S.ops.find(o=>o.kind==='door');if(dr&&dr.wall==='bottom'){turnRoom(S);turnRoom(S)}}
  if(!S.v3){S.v3=1;const dr=S.ops.find(o=>o.kind==='door');if(dr&&dr.wall==='top'&&dr.pos+dr.w/2<S.room.w/2)mirrorRoom(S);fixWin(S)}
  if(!S.v5){S.v5=1;doorRight(S)}
