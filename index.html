@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#16181b);--ink:light-dark(#1d1f22,#eceae6);--mut:light-dark(#67645e,#a09d97);--card:light-dark(#fff,#212429);--line:light-dark(#e1dcd3,#34383e);--wall:light-dark(#2b2a28,#d8d3cb);--floor:light-dark(#eedfc6,#3a3128);--grid:light-dark(#0000001a,#ffffff14);--acc:#2457d6;--bad:#d63c2f;--warn:#d98200;
---f-bed:light-dark(#c8d7f2,#3d4c68);--f-wardrobe:light-dark(#d8bf9c,#6a5640);--f-rack:light-dark(#ead3e4,#5e4558);--f-night:light-dark(#e7d6b2,#5d5038);--f-drawers:light-dark(#d9c8a8,#5a4c38);--f-desk:light-dark(#d6d2ca,#4b4944);--f-chair:light-dark(#bfc9c2,#46504a);--f-mirror:light-dark(#d4e4ee,#3f5563);--f-box:light-dark(#e2e0dc,#45464a);--stroke:light-dark(#3b3833,#e5e1da)}
+--f-bed:light-dark(#c8d7f2,#3d4c68);--f-underbed:light-dark(#2a2a2a,#151515);--f-wardrobe:light-dark(#d8bf9c,#6a5640);--f-rack:light-dark(#ead3e4,#5e4558);--f-night:light-dark(#e7d6b2,#5d5038);--f-drawers:light-dark(#d9c8a8,#5a4c38);--f-desk:light-dark(#d6d2ca,#4b4944);--f-chair:light-dark(#bfc9c2,#46504a);--f-mirror:light-dark(#d4e4ee,#3f5563);--f-box:light-dark(#e2e0dc,#45464a);--stroke:light-dark(#3b3833,#e5e1da)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
@@ -130,7 +130,7 @@ svg text{font-family:Manrope,system-ui,sans-serif}
         <button id="copy" type="button">Copy list</button>
         <button id="reset" type="button">Reset</button>
       </div>
-      <p class="note">Starts at 220 × 385 cm (8.8 m²). Door and window positions are a first guess: drag them to where they really are.</p>
+      <p class="note">Every visit starts from the same saved layout; changes are not stored on the device, so press Reset or reload to start over. Room: 220 × 385 cm (8.8 m²). Door and window positions are a first guess: drag them to where they really are.</p>
     </section>
   </aside>
 </main>
@@ -163,9 +163,11 @@ svg text{font-family:Manrope,system-ui,sans-serif}
 <script>
 {
 const KEY='bedroom-planner-v2';
-const NAMES={bed:'Bed',wardrobe:'Wardrobe',rack:'Shirt rack',night:'Nightstand',drawers:'Drawers',desk:'Desk',chair:'Chair',mirror:'Mirror',box:'Custom piece'};
-const FRONT={wardrobe:55,rack:45,drawers:45};
-const PAL=[['bed',140,200,'Bed'],['bed',160,200,'Bed'],['bed',120,200,'Bed'],['wardrobe',117,50,'BRIMNES wardrobe','brimnes'],['night',39,41,'BRIMNES bedside','brimnes'],['wardrobe',100,58,'Wardrobe'],['wardrobe',150,58,'Wardrobe'],['rack',90,45,'Shirt rack'],['night',40,35,'Nightstand'],['drawers',80,48,'Drawers'],['desk',100,50,'Desk'],['chair',45,45,'Chair'],['mirror',78,20,'HOVET mirror'],['mirror',40,30,'Mirror'],['box',60,40,'Custom piece']];
+const NAMES={bed:'Bed',wardrobe:'Wardrobe',rack:'Shirt rack',night:'Nightstand',drawers:'Drawers',desk:'Desk',chair:'Chair',mirror:'Mirror',box:'Custom piece',underbed:'Under-bed drawer'};
+const FRONT={wardrobe:55,rack:45,drawers:45,underbed:45};
+const under=(a,b)=>(a.type==='underbed'&&b.type==='bed')||(b.type==='underbed'&&a.type==='bed');
+const clash=(a,b)=>!under(a,b)&&ov(box(a),box(b));
+const PAL=[['bed',144,206,'SLATTUM bed','slattum'],['bed',140,200,'Bed'],['bed',160,200,'Bed'],['bed',120,200,'Bed'],['wardrobe',117,50,'BRIMNES wardrobe','brimnes'],['night',39,41,'BRIMNES bedside','brimnes'],['underbed',39,60,'Under-bed drawer'],['wardrobe',100,58,'Wardrobe'],['wardrobe',150,58,'Wardrobe'],['rack',90,45,'Shirt rack'],['night',40,35,'Nightstand'],['drawers',80,48,'Drawers'],['desk',100,50,'Desk'],['chair',45,45,'Chair'],['mirror',78,20,'HOVET mirror'],['mirror',40,30,'Mirror'],['box',60,40,'Custom piece']];
 const $=i=>document.getElementById(i);
 const svg=$('plan');
 const okc=c=>/^#[0-9a-f]{6}$/i.test(c||'');
@@ -184,11 +186,13 @@ const def0=()=>({room:{w:220,l:385},snap:true,
  ops:[{id:'o1',kind:'door',wall:'bottom',pos:135,w:80,flip:false},{id:'o2',kind:'window',wall:'top',pos:40,w:140}]});
 const fixWin=s=>{s.ops.forEach(o=>{if(o.kind==='window'&&o.wall==='bottom'&&o.pos===40&&o.w===140){o.pos=75;o.w=110}});return s};
 const doorRight=s=>{const d=s.ops.find(o=>o.kind==='door'&&o.wall==='top');if(d){d.pos=s.room.w-d.w;d.flip=true}return s};
-const def=()=>({room:{w:220,l:385},snap:true,v2:1,v3:1,v4:1,v5:1,v6:1,v7:1,
+const def=()=>({room:{w:220,l:385},snap:true,v2:1,v3:1,v4:1,v5:1,v6:1,v7:1,v8:1,
  items:[
-  {id:'i1',type:'wardrobe',model:'brimnes',name:'BRIMNES wardrobe',w:117,d:50,x:0,y:0,rot:270,color:'#1c1c1c'},
-  {id:'i2',type:'bed',name:'Bed',w:135,d:190,x:0,y:195,rot:180},
-  {id:'i3',type:'night',model:'brimnes',name:'BRIMNES bedside',w:39,d:41,x:136,y:344,rot:180,color:'#1c1c1c'},
+  {id:'i1',type:'wardrobe',model:'brimnes',name:'BRIMNES wardrobe',w:117,d:50,x:0,y:0,rot:0,color:'#1c1c1c'},
+  {id:'i2',type:'bed',model:'slattum',name:'SLATTUM bed',w:144,d:206,x:0,y:179,rot:180,color:'#4a4b4f'},
+  {id:'i5',type:'underbed',name:'Drawer',w:39,d:60,x:83,y:186,rot:270,color:'#1c1c1c'},
+  {id:'i6',type:'underbed',name:'Drawer',w:39,d:60,x:83,y:230,rot:270,color:'#1c1c1c'},
+  {id:'i3',type:'night',model:'brimnes',name:'BRIMNES bedside',w:39,d:41,x:145,y:344,rot:180,color:'#1c1c1c'},
   {id:'i4',type:'mirror',name:'HOVET mirror',w:78,d:20,x:200,y:185,rot:90}],
  ops:[{id:'o1',kind:'door',wall:'top',pos:140,w:80,flip:true},{id:'o2',kind:'window',wall:'bottom',pos:75,w:110}]});
 function mirrorRoom(s){const W=s.room.w;
@@ -211,13 +215,18 @@ function frontZone(it){const A=box(it),cx=A.x+A.w/2,cy=A.y+A.h/2,r=it.rot*Math.P
  const p=[[-it.w/2,it.d/2],[it.w/2,it.d/2+FRONT[it.type]]].map(([x,y])=>[cx+x*co-y*si,cy+x*si+y*co]);
  return{x:Math.min(p[0][0],p[1][0]),y:Math.min(p[0][1],p[1][1]),w:Math.abs(p[0][0]-p[1][0]),h:Math.abs(p[0][1]-p[1][1])}}
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.items&&s.room?s:null}catch(e){return null}}
+function save(){}
+function load(){return null}
 function push(){hist.push(JSON.stringify(S));if(hist.length>60)hist.shift()}
 function bumpId(){[...S.items,...S.ops].forEach(o=>{const n=+String(o.id).slice(1);if(n>=nid)nid=n+1})}
 
 function detail(it){const w=it.w,d=it.d,t=it.type;let s='';
- if(t==='bed'){const n=w>=125?2:1,pw=(w-12-(n-1)*6)/n;
+ if(t==='underbed'){s+=`<rect x="2.5" y="2.5" width="${w-5}" height="${d-5}" rx="1.5" fill="none" stroke="light-dark(#9a9a9a,#777)" stroke-width=".6"/><line x1="2.5" y1="${d/2}" x2="${w-2.5}" y2="${d/2}" stroke="light-dark(#9a9a9a,#777)" stroke-width=".5"/><rect x="${w/2-6}" y="${d-2.2}" width="12" height="1.8" rx=".8" fill="light-dark(#bbb,#999)"/>`}
+ else if(t==='bed'&&it.model==='slattum'){const n=w>=125?2:1,iw=w-8,pw=(iw-8-(n-1)*5)/n,lin='light-dark(#eeece8,#9ea2a9)';
+  s+=`<rect x="4" y="9" width="${iw}" height="${d-13}" rx="3" fill="${lin}" stroke="var(--stroke)" stroke-width=".4" opacity=".95"/><rect x="0" y="0" width="${w}" height="9" rx="2.5" fill="#000" opacity=".28"/>`;
+  for(let i=0;i<n;i++)s+=`<rect x="${8+i*(pw+5)}" y="12" width="${pw}" height="${Math.min(30,d*.15)}" rx="6" fill="light-dark(#fff,#c4c7cc)" stroke="var(--stroke)" stroke-width=".5"/>`;
+  s+=`<rect x="3" y="${d*.33}" width="${w-6}" height="${d*.67-7}" rx="4" fill="light-dark(#dcd9d3,#878b92)" stroke="var(--stroke)" stroke-width=".4"/><line x1="3" y1="${d*.4}" x2="${w-3}" y2="${d*.4}" stroke="var(--stroke)" stroke-width=".5" opacity=".6"/><rect x="0" y="${d-4}" width="${w}" height="4" rx="1.5" fill="#000" opacity=".22"/>`}
+ else if(t==='bed'){const n=w>=125?2:1,pw=(w-12-(n-1)*6)/n;
   for(let i=0;i<n;i++)s+=`<rect x="${6+i*(pw+6)}" y="6" width="${pw}" height="${Math.min(30,d*.16)}" rx="5" fill="var(--card)" stroke="var(--stroke)" stroke-width=".7"/>`;
   s+=`<rect x="3" y="${d*.27}" width="${w-6}" height="${d*.73-3}" rx="4" fill="var(--stroke)" opacity=".12"/><line x1="3" y1="${d*.36}" x2="${w-3}" y2="${d*.36}" stroke="var(--stroke)" stroke-width=".6" opacity=".6"/>`}
  else if(t==='wardrobe'&&it.model==='brimnes'){s+=`<line x1="0" y1="${d-1.5}" x2="${w}" y2="${d-1.5}" stroke="var(--stroke)" stroke-width=".8"/><line x1="${w/3}" y1="0" x2="${w/3}" y2="${d}" stroke="var(--stroke)" stroke-width=".6"/><line x1="${2*w/3}" y1="0" x2="${2*w/3}" y2="${d}" stroke="var(--stroke)" stroke-width=".6"/><rect x="${w/3+1.5}" y="${d-10}" width="${w/3-3}" height="8.5" rx="1" fill="light-dark(#cfe3ee,#6d8a9a)" stroke="var(--stroke)" stroke-width=".5"/>`+[.4,.5,.6].map(f=>`<line x1="${w*f-3}" y1="${d-2.5}" x2="${w*f+3}" y2="${d-9.5}" stroke="#fff" stroke-width="1" opacity=".85"/>`).join('')+`<rect x="${w/3-5}" y="${d-9}" width="1.6" height="6" fill="var(--stroke)"/><rect x="${2*w/3+3.4}" y="${d-9}" width="1.6" height="6" fill="var(--stroke)"/>`}
@@ -256,11 +265,11 @@ function gaps(it){const A=box(it),{w:RW,l:RL}=S.room,os=S.items.filter(b=>b!==it
 function issues(){const out=[];
  S.items.forEach((a,i)=>{const A=box(a);
   if(!inside(A))out.push(['bad',`${a.name} sticks out of the room`,a.id]);
-  S.items.slice(i+1).forEach(b=>{if(ov(A,box(b)))out.push(['bad',`${a.name} overlaps ${b.name}`,a.id])});
+  S.items.slice(i+1).forEach(b=>{if(clash(a,b))out.push(['bad',`${a.name} overlaps ${b.name}`,a.id])});
   S.ops.forEach(o=>{if(o.kind==='door'&&ov(A,zoneOf(o)))out.push(['warn',`${a.name} blocks the door swing`,a.id])});
   if(FRONT[a.type]){const F=frontZone(a);
    if(!inside(F))out.push(['warn',`${a.name} front faces a wall – rotate it`,a.id]);
-   else S.items.forEach(b=>{if(b!==a&&ov(F,box(b)))out.push(['warn',`${b.name} is in front of the ${a.name.toLowerCase()}`,a.id])})}});
+   else S.items.forEach(b=>{if(b!==a&&!under(a,b)&&ov(F,box(b)))out.push(['warn',`${b.name} is in front of the ${a.name.toLowerCase()}`,a.id])})}});
  return out}
 
 function render(){const{w:RW,l:RL}=S.room,p=34;
@@ -271,8 +280,8 @@ function render(){const{w:RW,l:RL}=S.room,p=34;
  S.items.forEach(it=>{if(FRONT[it.type]){const F=frontZone(it);s+=`<rect x="${F.x}" y="${F.y}" width="${F.w}" height="${F.h}" fill="var(--acc)" fill-opacity=".07" stroke="var(--acc)" stroke-opacity=".35" stroke-width=".6" stroke-dasharray="3 3" pointer-events="none"/>`}});
  S.ops.forEach(o=>s+=opening(o));
  const iss=issues(),badIds=new Set(iss.filter(x=>x[0]==='bad').map(x=>x[2]));
- S.items.forEach(it=>{const A=box(it),cx=A.x+A.w/2,cy=A.y+A.h/2,on=sel&&sel.id===it.id,bad=badIds.has(it.id)||S.items.some(b=>b!==it&&ov(A,box(b)));
-  s+=`<g data-id="${it.id}" style="cursor:grab"><g transform="translate(${cx} ${cy}) rotate(${it.rot}) translate(${-it.w/2} ${-it.d/2})"><rect width="${it.w}" height="${it.d}" rx="${it.type==='chair'?8:2}" fill="${fillOf(it)}" ${it.type==='rack'?'fill-opacity=".55"':''} stroke="${bad?'var(--bad)':on?'var(--acc)':'var(--stroke)'}" stroke-width="${on||bad?2.2:1}"/>${detail(it)}</g>`;
+ S.items.forEach(it=>{const A=box(it),cx=A.x+A.w/2,cy=A.y+A.h/2,on=sel&&sel.id===it.id,bad=badIds.has(it.id)||S.items.some(b=>b!==it&&clash(it,b));
+  s+=`<g data-id="${it.id}" style="cursor:grab"><g transform="translate(${cx} ${cy}) rotate(${it.rot}) translate(${-it.w/2} ${-it.d/2})"><rect width="${it.w}" height="${it.d}" rx="${it.type==='chair'?8:2}" fill="${fillOf(it)}" ${it.type==='underbed'?'fill-opacity=".82" stroke-dasharray="4 2"':''} ${it.type==='rack'?'fill-opacity=".55"':''} stroke="${bad?'var(--bad)':on?'var(--acc)':'var(--stroke)'}" stroke-width="${on||bad?2.2:1}"/>${detail(it)}</g>`;
   const fs=Math.max(5.5,Math.min(10,A.w/7,A.h/4)),vert=A.h>A.w*1.6&&A.w<70;
   s+=`<text transform="translate(${cx} ${cy})${vert?' rotate(-90)':''}" text-anchor="middle" font-size="${fs}" fill="${inkOf(it)}" stroke="${fillOf(it)}" stroke-width="2.4" paint-order="stroke" pointer-events="none"><tspan x="0" dy="-.15em" font-weight="800">${esc(it.name)}</tspan><tspan x="0" dy="1.15em" font-size="${fs*.85}">${it.w} × ${it.d}</tspan></text></g>`});
  if(sel&&sel.k==='item'){const it=S.items.find(i=>i.id===sel.id);if(it)s+=`<g pointer-events="none">${gaps(it)}</g>`}
@@ -319,7 +328,7 @@ svg.addEventListener('dblclick',e=>{const g=e.target.closest('[data-id]');if(g){
 
 function cur(){return sel&&sel.k==='item'?S.items.find(i=>i.id===sel.id):null}
 function rotate(){const it=cur();if(!it)return;push();const A=box(it),cx=A.x+A.w/2,cy=A.y+A.h/2;it.rot=(it.rot+90)%360;const[w,h]=fp(it);it.x=sn(cx-w/2);it.y=sn(cy-h/2);clampItem(it);render()}
-function add(t,w,d,name,model){push();const it={id:'i'+nid++,type:t,name,w,d,rot:0,x:0,y:0};if(model){it.model=model;it.color='#1c1c1c'}if(t==='mirror')autoPlace(it);else{it.x=sn((S.room.w-w)/2);it.y=sn((S.room.l-d)/2)}clampItem(it);S.items.push(it);sel={k:'item',id:it.id};render()}
+function add(t,w,d,name,model){push();const it={id:'i'+nid++,type:t,name,w,d,rot:0,x:0,y:0};if(model){it.model=model;it.color=model==='slattum'?'#4a4b4f':'#1c1c1c'}if(t==='underbed'){it.name='Drawer';it.color='#1c1c1c'}if(t==='mirror')autoPlace(it);else{it.x=sn((S.room.w-w)/2);it.y=sn((S.room.l-d)/2)}clampItem(it);S.items.push(it);sel={k:'item',id:it.id};render()}
 function removeSel(){if(!sel)return;push();S.items=S.items.filter(i=>i.id!==sel.id);S.ops=S.ops.filter(o=>o.id!==sel.id);sel=null;render()}
 
 $('pal').innerHTML=PAL.map(([t,w,d,n],i)=>`<button type="button" data-p="${i}">${n}<small>${w} × ${d} cm</small></button>`).join('');
@@ -400,7 +409,7 @@ function cyl(g,r1,r2,h,mt,x,y,z,seg=20){const m=new R3.T.Mesh(new R3.T.CylinderG
 function wallMat(wl,W,L){const m=new R3.T.Matrix4();if(wl==='bottom')m.set(1,0,0,0,0,1,0,0,0,0,-1,L,0,0,0,1);else if(wl==='left')m.set(0,0,1,0,0,1,0,0,1,0,0,0,0,0,0,1);else if(wl==='right')m.set(0,0,-1,W,0,1,0,0,1,0,0,0,0,0,0,1);return m}
 const SILL=.9,WTOP=2.25,DH=2.1,WH=2.6;
 function buildWall(root,wl,W,L,t){const T=R3.T,g=new T.Group();g.matrixAutoUpdate=false;g.matrix.copy(wallMat(wl,W,L));
- const hz=wl==='top'||wl==='bottom',len=hz?W:L,ext=hz?t:0,wm=M(0xf3f0eb,.93);
+ const hz=wl==='top'||wl==='bottom',len=hz?W:L,ext=hz?t:0,wm=M(0xf3f0eb,.93,0,{shadowSide:T.FrontSide});
  const ops=S.ops.filter(o=>o.wall===wl).map(o=>({...o,a:o.pos/100,b:(o.pos+o.w)/100})).sort((p,q)=>p.a-q.a),ms=[];
  const piece=(x0,x1,y0,y1)=>{if(x1-x0>.001&&y1-y0>.001)ms.push(bx(g,x1-x0,y1-y0,t,wm,(x0+x1)/2,(y0+y1)/2,-t/2))};
  let x=-ext;ops.forEach(o=>{piece(x,o.a,0,WH);if(o.kind==='door')piece(o.a,o.b,DH,WH);else{piece(o.a,o.b,0,SILL);piece(o.a,o.b,WTOP,WH)}x=Math.max(x,o.b)});piece(x,len+ext,0,WH);
@@ -420,7 +429,21 @@ function win3d(g,o,t){const T=R3.T,wt=M(0xfbfbfb,.45),ww=o.b-o.a,hh=WTOP-SILL,mx
 function woodMat(rep=.7){return M(0xffffff,.55,0,{map:R3.wood2})}
 function bodyMat(it,def){const c=okc(it.color)?it.color:def;return c?M(c,.6):woodMat()}
 function furn(it){const T=R3.T,g=new T.Group(),w=it.w/100,d=it.d/100,t=it.type;
- if(t==='bed'){const fab=M(okc(it.color)?it.color:DEF3.bed,.97),fr=woodMat(),white=M(0xfbfaf7,.95);
+ if(t==='underbed'){const m=M(okc(it.color)?it.color:'#1c1c1c',.55),H=.15,c0=.025,th=.012,bh=H-c0;
+  bx(g,w,th,d,m,0,c0+th/2,0);bx(g,th,bh,d,m,-w/2+th/2,c0+bh/2,0);bx(g,th,bh,d,m,w/2-th/2,c0+bh/2,0);bx(g,w,bh,th,m,0,c0+bh/2,-d/2+th/2);bx(g,w,bh,th,m,0,c0+bh/2,d/2-th/2);bx(g,w-2*th,bh*.8,.006,m,0,c0+bh*.4,0);
+  bx(g,.1,.022,.012,M(0x0a0a0a,.4),0,c0+bh*.62,d/2+.004,.006);const cm=M(0x9a9a9a,.3,.9);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>{const k=new R3.T.Mesh(new R3.T.SphereGeometry(.012,10,8),cm);k.position.set(a*(w/2-.03),.012,b*(d/2-.04));g.add(k)});
+  [[0xe9e1d6,-.08],[0xbfc7d2,0],[0xd8cfc4,.08]].forEach(([c,x])=>bx(g,.075,.05,.24,M(c,.95),x,c0+th+.025,-d/4,.015));[[0xd8c3a8,-.07],[0xc9b49a,.07]].forEach(([c,x])=>bx(g,.09,.06,.2,M(c,.7),x,c0+th+.03,d/4,.03))}
+ else if(t==='bed'&&it.model==='slattum'){const up=M(okc(it.color)?it.color:'#4a4b4f',.93,0,{envMapIntensity:.1}),stl=M(0x151515,.4,.7),white=M(0xf8f7f4,.95),lin=M(0xd9d6d0,.97),th=.045;
+  [[-1,-1],[1,-1],[-1,1],[1,1],[0,0]].forEach(([a,b])=>cyl(g,.016,.016,.19,stl,a*(w/2-.05),.095,b*(d/2-.08),12));
+  bx(g,w,.85-.12,.09,up,0,.12+(.85-.12)/2,-d/2+.045,.035);
+  bx(g,th,.14,d-.15,up,-w/2+th/2,.26,.02,.015);bx(g,th,.14,d-.15,up,w/2-th/2,.26,.02,.015);
+  bx(g,w,.40-.19,.06,up,0,.19+(.40-.19)/2,d/2-.03,.025);
+  bx(g,w-2*th-.004,.03,d-.16,M(0x2a2a2a,.8),0,.3,.005);
+  const mw=w-2*th-.01,md=d-.17,mz=.01;bx(g,mw,.2,md,white,0,.4,mz,.05);
+  const n=w>=1.25?2:1,pw=(mw-.08-(n-1)*.05)/n;for(let i=0;i<n;i++){const p=bx(g,pw,.13,.4,white,-mw/2+.04+pw/2+i*(pw+.05),.555,-d/2+.09+.24,.06);p.rotation.x=-.25}
+  const dl=md*.66,zc=mz+md/2-dl/2+.01;bx(g,mw+.03,.075,dl,lin,0,.515,zc,.035);bx(g,mw+.04,.08,.15,white,0,.52,zc-dl/2+.075,.035);
+  bx(g,.02,.16,dl*.9,lin,-(mw/2+.012),.45,zc,.008);bx(g,.02,.16,dl*.9,lin,mw/2+.012,.45,zc,.008)}
+ else if(t==='bed'){const fab=M(okc(it.color)?it.color:DEF3.bed,.97),fr=woodMat(),white=M(0xfbfaf7,.95);
   [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>cyl(g,.025,.022,.08,fr,a*(w/2-.07),.04,b*(d/2-.07)));
   bx(g,w,.2,d,fr,0,.18,0,.01);bx(g,w,1.0,.07,fr,0,.5,-d/2+.035,.02);
   bx(g,w-.04,.2,d-.1,white,0,.38,.02,.05);
@@ -495,7 +518,7 @@ function init3d(){const T=THREE,c=$('r3canvas');
  const hemi=new T.HemisphereLight(0xfff6ea,0x8a7a66,.38);sc.add(hemi);
  const sun=new T.DirectionalLight(0xfff0d8,2.7);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-4.5,right:4.5,top:4.5,bottom:-4.5,near:.5,far:20});sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;sc.add(sun,sun.target);
  const ceil=new T.PointLight(0xffdcb0,0,9,2);ceil.castShadow=true;ceil.shadow.mapSize.set(1024,1024);ceil.shadow.bias=-.003;sc.add(ceil);
- R3={T,ren,sc,cam,ctl,env,hemi,sun,ceil,root:null,walls:[],lamps:[],wood:woodTex(T),sky:skyTex(T),inv:new T.MeshBasicMaterial({colorWrite:false,depthWrite:false})};
+ R3={T,ren,sc,cam,ctl,env,hemi,sun,ceil,root:null,walls:[],lamps:[],wood:woodTex(T),sky:skyTex(T),inv:new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,shadowSide:T.FrontSide})};
  R3.wood2=fineWood(T);R3.wood2.repeat.set(1.5,1.5);
  const fit=()=>{const w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};const ro3=new ResizeObserver(fit);ro3.observe(c);fit();
  build3d();view('overview');setNight(night);$('r3msg').hidden=true;
@@ -505,11 +528,14 @@ const io3=new (window.IntersectionObserver||class{constructor(f){this.f=f}observ
 io3.observe($('r3canvas'));
 $('r3btns').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)view(b.dataset.v)});
 $('r3night').onclick=()=>setNight(!night);
-const start=d=>{S=d&&d.items&&d.room&&d.v6?d:load()||def();
+const start=()=>{S=def();
  if(!S.v2){S.v2=1;const dr=S.ops.find(o=>o.kind==='door');if(dr&&dr.wall==='bottom'){turnRoom(S);turnRoom(S)}}
  if(!S.v3){S.v3=1;const dr=S.ops.find(o=>o.kind==='door');if(dr&&dr.wall==='top'&&dr.pos+dr.w/2<S.room.w/2)mirrorRoom(S);fixWin(S)}
  if(!S.v5){S.v5=1;doorRight(S)}
  if(!S.v7){S.v7=1;S.items.forEach(i=>{if(i.type==='wardrobe'&&i.w===117&&i.d===50&&!i.model){i.model='brimnes';if(/^wardrobe$/i.test(i.name))i.name='BRIMNES wardrobe';i.color='#1c1c1c'}if(i.type==='night'&&i.w===39&&i.d===41&&!i.model){i.model='brimnes';if(/^nightstand$/i.test(i.name))i.name='BRIMNES bedside';i.color='#1c1c1c'}})}
+ if(!S.v8){S.v8=1;const b=S.items.find(i=>i.type==='bed'&&!i.model&&/^bed$/i.test(i.name));if(b){const A=box(b),onB=A.y+A.h>=S.room.l-1,onR=A.x+A.w>=S.room.w-1;
+  Object.assign(b,{model:'slattum',name:'SLATTUM bed',w:144,d:206,color:'#4a4b4f'});const N=box(b);if(onB)b.y=S.room.l-N.h;if(onR)b.x=S.room.w-N.w;clampItem(b);const B=box(b);
+  S.items.forEach(o=>{if(o!==b&&o.type==='night'&&ov(box(o),B)){const O=box(o);if(B.x+B.w+O.w<=S.room.w)o.x=B.x+B.w+1;else if(B.x-O.w>=0)o.x=B.x-O.w-1}})}}
  if(!S.v4){S.v4=1;if(!S.items.some(i=>/hovet/i.test(i.name))){bumpId();const m={id:'i'+nid++,type:'mirror',name:'HOVET mirror',w:78,d:20,x:0,y:0,rot:0};S.items.push(m);autoPlace(m)}}
  bumpId();render()};
 function autoPlace(it){const{w:W,l:L}=S.room,bed=S.items.find(i=>i.type==='bed'&&i!==it),B=bed?box(bed):{x:W/2,y:L/2,w:0,h:0};
@@ -521,8 +547,7 @@ function autoPlace(it){const{w:W,l:L}=S.room,bed=S.items.find(i=>i.type==='bed'&
    const gx=Math.max(0,A.x-B.x-B.w,B.x-A.x-A.w),gy=Math.max(0,A.y-B.y-B.h,B.y-A.y-A.h),sc=gx+gy+Math.hypot(A.x+A.w/2-B.x-B.w/2,A.y+A.h/2-B.y-B.h/2)*.01;
    if(!best||sc<best.sc)best={sc,x:it.x,y:it.y,rot:r}}}
  if(best){it.x=best.x;it.y=best.y;it.rot=best.rot}else{it.rot=0;it.x=sn((W-it.w)/2);it.y=sn((L-it.d)/2)}}
-window.claude?.hot?.snapshot?.(()=>S);
-window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+start();
 }
 </script>
 </body>
